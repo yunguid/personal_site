@@ -79,11 +79,22 @@ export async function readJsonBody(request) {
   if (typeof request.text === 'function') {
     return parseJsonText(await request.text());
   }
-  if (request.body && typeof request.body === 'object' && typeof request.body.getReader !== 'function') {
-    return request.body;
-  }
-  if (typeof request.body === 'string') {
-    return parseJsonText(request.body);
+  if (request.body !== undefined) {
+    if (typeof request.body === 'string') {
+      return parseJsonText(request.body);
+    }
+    if (request.body && typeof request.body === 'object' && typeof request.body.getReader === 'function') {
+      // Fall through to stream reading when body is a ReadableStream without request.text().
+    } else if (
+      request.body
+      && typeof request.body === 'object'
+      && !Array.isArray(request.body)
+      && !Buffer.isBuffer(request.body)
+    ) {
+      return request.body;
+    } else {
+      throw new HttpError(400, 'Request body must be a JSON object.');
+    }
   }
 
   const chunks = [];
@@ -105,9 +116,9 @@ function requireMusicKey(request, expected, missingMessage) {
   }
 
   const provided = String(
-    typeof request.headers?.get === 'function'
+    (typeof request.headers?.get === 'function'
       ? request.headers.get('x-yng-upload-key')
-      : request.headers?.['x-yng-upload-key'] || '',
+      : request.headers?.['x-yng-upload-key']) ?? '',
   );
   const expectedBuffer = Buffer.from(expected);
   const providedBuffer = Buffer.from(provided);
@@ -222,6 +233,12 @@ export function validateUpload(input) {
   if (sizeBytes > MAX_UPLOAD_BYTES) return 'Upload is too large.';
   if (!/^[a-f0-9]{64}$/.test(sha256)) return 'Upload checksum is invalid.';
   if (!contentType) return 'Upload must be an MP3 or WAV file.';
+  if (input.durationSeconds !== undefined && input.durationSeconds !== null && input.durationSeconds !== '') {
+    const durationSeconds = Number(input.durationSeconds);
+    if (!Number.isFinite(durationSeconds) || durationSeconds < 0) {
+      return 'Upload duration is invalid.';
+    }
+  }
 
   return '';
 }

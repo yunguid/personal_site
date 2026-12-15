@@ -234,6 +234,29 @@ try {
     }, webRes);
     assert.equal(webRes.statusCode, 200);
     assert.deepEqual(JSON.parse(webRes.body).trackIds, [validId]);
+
+    // Missing header on Web Headers must never coerce to "null"
+    const prevKey = process.env.YNG_MUSIC_FAVORITES_KEY;
+    process.env.YNG_MUSIC_FAVORITES_KEY = 'null';
+    const nullCoercionRes = makeMemoryResponse();
+    await favoritesHandler({
+      method: 'POST',
+      headers: new Headers(),
+      text: async () => JSON.stringify({ trackIds: [validId] }),
+    }, nullCoercionRes);
+    process.env.YNG_MUSIC_FAVORITES_KEY = prevKey;
+    assert.equal(nullCoercionRes.statusCode, 401);
+
+    // Pre-parsed array / Buffer bodies must be rejected with 400
+    for (const invalidBody of [[validId], Buffer.from('{}')]) {
+      const badBodyRes = makeMemoryResponse();
+      await favoritesHandler({
+        method: 'POST',
+        headers: { 'x-yng-upload-key': 'test-favorites-key' },
+        body: invalidBody,
+      }, badBodyRes);
+      assert.equal(badBodyRes.statusCode, 400);
+    }
   }
 
   {
@@ -256,6 +279,25 @@ try {
       }),
     });
     assert.equal(badExt.status, 400);
+
+    for (const badDuration of [-5, 'not-a-number']) {
+      const badDurRes = await fetch(`${baseUrl}/api/music-upload`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-yng-upload-key': 'test-upload-key',
+        },
+        body: JSON.stringify({
+          action: 'sign',
+          fileName: 'valid.mp3',
+          contentType: 'audio/mpeg',
+          sizeBytes: 1234,
+          sha256: 'a'.repeat(64),
+          durationSeconds: badDuration,
+        }),
+      });
+      assert.equal(badDurRes.status, 400);
+    }
 
     const sha256 = createHash('sha256').update('mock-mp3-bytes').digest('hex');
     const signPayload = {
@@ -384,7 +426,7 @@ try {
       await cdp('Network.enable');
       await cdp('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
 
-      async function checkPage(pathName, expr, validate, waitMs = 350) {
+      async function checkPage(pathName, expr, isReady, validate, timeoutMs = 5000) {
         events.length = 0;
         await cdp('Page.navigate', { url: `${baseUrl}${pathName}` });
         await new Promise((resolveLoad) => {
@@ -396,13 +438,18 @@ try {
             }
           }, 50);
         });
-        await new Promise(r => setTimeout(r, waitMs));
 
-        const evalRes = await cdp('Runtime.evaluate', {
-          expression: expr,
-          returnByValue: true,
-        });
-        const value = evalRes?.result?.value;
+        let value;
+        const pollStart = Date.now();
+        while (Date.now() - pollStart < timeoutMs) {
+          const evalRes = await cdp('Runtime.evaluate', {
+            expression: expr,
+            returnByValue: true,
+          });
+          value = evalRes?.result?.value;
+          if (value && isReady(value)) break;
+          await new Promise(r => setTimeout(r, 50));
+        }
         validate(value);
 
         const exceptions = events.filter(e => e.method === 'Runtime.exceptionThrown');
@@ -424,6 +471,7 @@ try {
       await checkPage(
         '/index.html',
         '({ work: document.querySelectorAll("#work-container .resume-item").length, piano: document.querySelectorAll("#piano-grid .music-item").length, prod: document.querySelectorAll("#production-list .custom-audio-player").length, books: document.querySelectorAll("#books-grid .book-card").length })',
+        (counts) => counts.work > 0 && counts.piano > 0 && counts.prod > 0 && counts.books > 0,
         (counts) => {
           assert.ok(counts.work > 0, `Expected work items, got ${JSON.stringify(counts)}`);
           assert.ok(counts.piano > 0, `Expected piano items, got ${JSON.stringify(counts)}`);
@@ -435,6 +483,7 @@ try {
       await checkPage(
         '/montana_gallery.html',
         '({ gallery: document.querySelectorAll("#gallery .gallery-item").length })',
+        (counts) => counts.gallery === 18,
         (counts) => {
           assert.equal(counts.gallery, 18, `Expected 18 Montana gallery items, got ${JSON.stringify(counts)}`);
         },
@@ -443,11 +492,11 @@ try {
       await checkPage(
         '/yng-music',
         '({ rows: document.querySelectorAll("#music-list .music-archive-track").length, summary: document.getElementById("music-summary")?.textContent || "" })',
+        (state) => state.rows > 0 && /exported tracks/.test(state.summary),
         (state) => {
           assert.ok(state.rows > 0, `Expected YNG Music track rows, got ${JSON.stringify(state)}`);
           assert.match(state.summary, /exported tracks/);
         },
-        600,
       );
 
       ws.close();
