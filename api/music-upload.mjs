@@ -5,6 +5,7 @@ import {
   readCatalog,
   readJsonBody,
   requireUploadKey,
+  sendError,
   sendJson,
   validateUpload,
   verifyUploadedTrack,
@@ -13,12 +14,13 @@ import {
 
 export default async function handler(request, response) {
   if (request.method === 'OPTIONS') {
+    response.setHeader('Allow', 'POST, OPTIONS');
     response.statusCode = 204;
     return response.end();
   }
 
   if (request.method !== 'POST') {
-    response.setHeader('Allow', 'POST');
+    response.setHeader('Allow', 'POST, OPTIONS');
     return sendJson(response, 405, { error: 'Method not allowed.' });
   }
 
@@ -46,6 +48,6 @@ export default async function handler(request, response) {
 
     return sendJson(response, 400, { error: 'Unknown upload action.' });
   } catch (error) {
-    return sendJson(response, 500, { error: error.message || 'Upload failed.' });
+    return sendError(response, error, 'Upload failed.');
   }
 }

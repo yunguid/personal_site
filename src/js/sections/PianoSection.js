@@ -20,6 +20,7 @@ export function initPianoSection() {
       const item = document.createElement('a');
       item.href = track.url;
       item.target = '_blank';
+      item.rel = 'noopener noreferrer';
       item.className = 'music-item';
       item.innerHTML = `
         <div class="font-medium" style="font-weight: 500;">${track.title}</div>

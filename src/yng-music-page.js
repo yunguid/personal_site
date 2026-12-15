@@ -1264,11 +1264,7 @@ function renderTrack(track, options = {}) {
     </svg>
   `;
 
-  if (variant) {
-    item.append(record, main, duration, favorite);
-  } else {
-    item.append(record, main, duration, favorite);
-  }
+  item.append(record, main, duration, favorite);
   return item;
 }
 

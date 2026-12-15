@@ -10,6 +10,19 @@ export const PUBLIC_BASE_URL = `https://${BUCKET}.s3.${REGION}.amazonaws.com`;
 export const CATALOG_KEY = `${PREFIX}/catalog.json`;
 export const FAVORITES_KEY = `${PREFIX}/favorites.json`;
 export const MAX_UPLOAD_BYTES = 500 * 1024 * 1024;
+export const MAX_JSON_BODY_BYTES = 1024 * 1024;
+
+export class HttpError extends Error {
+  constructor(statusCode, message) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
+export function sendError(response, error, fallbackMessage) {
+  const statusCode = Number.isInteger(error?.statusCode) ? error.statusCode : 500;
+  return sendJson(response, statusCode, { error: error?.message || fallbackMessage });
+}
 
 const UPLOAD_FORMATS = {
   mp3: {
@@ -45,14 +58,45 @@ export function publicCatalog(catalog) {
   };
 }
 
+function parseJsonText(raw) {
+  if (!raw) return {};
+  if (Buffer.byteLength(raw, 'utf8') > MAX_JSON_BODY_BYTES) {
+    throw new HttpError(413, 'Request body is too large.');
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new HttpError(400, 'Request body must be a JSON object.');
+    }
+    return parsed;
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    throw new HttpError(400, 'Invalid JSON body.');
+  }
+}
+
 export async function readJsonBody(request) {
-  if (request.body && typeof request.body === 'object') return request.body;
-  if (typeof request.body === 'string') return JSON.parse(request.body || '{}');
+  if (typeof request.text === 'function') {
+    return parseJsonText(await request.text());
+  }
+  if (request.body && typeof request.body === 'object' && typeof request.body.getReader !== 'function') {
+    return request.body;
+  }
+  if (typeof request.body === 'string') {
+    return parseJsonText(request.body);
+  }
 
   const chunks = [];
-  for await (const chunk of request) chunks.push(chunk);
-  const raw = Buffer.concat(chunks).toString('utf8');
-  return raw ? JSON.parse(raw) : {};
+  let totalBytes = 0;
+  for await (const chunk of request) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    totalBytes += buf.length;
+    if (totalBytes > MAX_JSON_BODY_BYTES) {
+      throw new HttpError(413, 'Request body is too large.');
+    }
+    chunks.push(buf);
+  }
+  return parseJsonText(Buffer.concat(chunks).toString('utf8'));
 }
 
 function requireMusicKey(request, expected, missingMessage) {

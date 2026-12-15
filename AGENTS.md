@@ -4,6 +4,11 @@
 - The best change is the change you didn't make.
 - Do not add low impact tests.
 
+## Verification
+
+- Run `./scripts/check.sh` before committing (offline: runs `check-sdlc.sh --strict .`, `node --check`, JSON/asset reference checks, and `./scripts/verify.sh` for API + headless Chrome smoke checks).
+- Note: `node_modules/` is still tracked in git `HEAD` (`6,562` files) even though `.gitignore` ignores it; never commit accidental `node_modules/` deletions unless explicitly requested.
+
 ## Deployment Safety
 
 - Do not deploy this repository to Vercel unless the target account, team, and project are explicitly confirmed.

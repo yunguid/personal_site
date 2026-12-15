@@ -9,7 +9,7 @@ export function initWorkSection() {
     item.className = 'resume-item';
 
     const roleHTML = job.url
-      ? `<h3 class="resume-role">${job.role} - <a href="${job.url}" target="_blank" class="link">${job.company}</a></h3>`
+      ? `<h3 class="resume-role">${job.role} - <a href="${job.url}" target="_blank" rel="noopener noreferrer" class="link">${job.company}</a></h3>`
       : `<h3 class="resume-role">${job.role} - ${job.company}</h3>`;
 
     item.innerHTML = `

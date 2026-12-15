@@ -2,6 +2,7 @@ import {
   readFavorites,
   readJsonBody,
   requireFavoriteKey,
+  sendError,
   sendJson,
   writeFavorites,
 } from './_music-shared.mjs';
@@ -11,7 +12,7 @@ export default async function handler(request, response) {
     try {
       return sendJson(response, 200, await readFavorites());
     } catch (error) {
-      return sendJson(response, 500, { error: error.message || 'Favorites could not be loaded.' });
+      return sendError(response, error, 'Favorites could not be loaded.');
     }
   }
 
@@ -30,6 +31,6 @@ export default async function handler(request, response) {
     }
     return sendJson(response, 200, await writeFavorites(body.trackIds));
   } catch (error) {
-    return sendJson(response, 500, { error: error.message || 'Favorites could not be saved.' });
+    return sendError(response, error, 'Favorites could not be saved.');
   }
 }
