@@ -1,4 +1,5 @@
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
+import { extname } from 'node:path';
 import { HeadObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import staticCatalog from '../src/data/yng-music.json' with { type: 'json' };
@@ -12,6 +13,11 @@ export const FAVORITES_KEY = `${PREFIX}/favorites.json`;
 export const MAX_UPLOAD_BYTES = 500 * 1024 * 1024;
 export const MAX_JSON_BODY_BYTES = 1024 * 1024;
 
+const MAX_TITLE_LENGTH = 200;
+const MAX_FILENAME_LENGTH = 240;
+const MAX_GROUP_TITLE_LENGTH = 160;
+const CONTROL_CHAR_PATTERN = /[\u0000-\u001f\u007f]+/g;
+
 export class HttpError extends Error {
   constructor(statusCode, message) {
     super(message);
@@ -19,9 +25,45 @@ export class HttpError extends Error {
   }
 }
 
-export function sendError(response, error, fallbackMessage) {
-  const statusCode = Number.isInteger(error?.statusCode) ? error.statusCode : 500;
-  return sendJson(response, statusCode, { error: error?.message || fallbackMessage });
+export function getHeader(request, name) {
+  if (typeof request?.headers?.get === 'function') {
+    return request.headers.get(name) ?? '';
+  }
+  const value = request?.headers?.[name.toLowerCase()];
+  if (Array.isArray(value)) return value.join(', ');
+  return value == null ? '' : String(value);
+}
+
+export function sendError(response, errorOrStatus, fallbackOrMessage) {
+  if (typeof errorOrStatus === 'number') {
+    const statusCode = Number.isInteger(errorOrStatus) ? errorOrStatus : 500;
+    if (statusCode >= 500) {
+      console.error('[music-api]', fallbackOrMessage);
+      return sendJson(response, statusCode, { error: 'Internal server error' });
+    }
+    const clientMessage = typeof fallbackOrMessage === 'string' && fallbackOrMessage
+      ? fallbackOrMessage
+      : (fallbackOrMessage?.message || 'Request failed.');
+    return sendJson(response, statusCode, { error: clientMessage });
+  }
+
+  const error = errorOrStatus;
+  if (error instanceof HttpError) {
+    const statusCode = Number.isInteger(error.statusCode) ? error.statusCode : 500;
+    if (statusCode >= 500) {
+      console.error('[music-api]', error);
+      return sendJson(response, statusCode, { error: 'Internal server error' });
+    }
+    return sendJson(response, statusCode, { error: error.message || fallbackOrMessage || 'Request failed.' });
+  }
+
+  const upstreamStatus = Number.isInteger(error?.statusCode) && error.statusCode >= 500
+    ? error.statusCode
+    : (Number.isInteger(error?.$metadata?.httpStatusCode) && error.$metadata.httpStatusCode >= 500
+      ? error.$metadata.httpStatusCode
+      : 500);
+  console.error('[music-api]', error);
+  return sendJson(response, upstreamStatus, { error: 'Internal server error' });
 }
 
 const UPLOAD_FORMATS = {
@@ -58,6 +100,10 @@ export function publicCatalog(catalog) {
   };
 }
 
+function sanitizeText(value) {
+  return String(value ?? '').replace(CONTROL_CHAR_PATTERN, '').trim();
+}
+
 function parseJsonText(raw) {
   if (!raw) return {};
   if (Buffer.byteLength(raw, 'utf8') > MAX_JSON_BODY_BYTES) {
@@ -76,6 +122,14 @@ function parseJsonText(raw) {
 }
 
 export async function readJsonBody(request) {
+  const contentLengthHeader = getHeader(request, 'content-length');
+  if (contentLengthHeader) {
+    const declaredBytes = Number(contentLengthHeader);
+    if (Number.isFinite(declaredBytes) && declaredBytes > MAX_JSON_BODY_BYTES) {
+      throw new HttpError(413, 'Request body is too large.');
+    }
+  }
+
   if (typeof request.text === 'function') {
     return parseJsonText(await request.text());
   }
@@ -84,17 +138,40 @@ export async function readJsonBody(request) {
       return parseJsonText(request.body);
     }
     if (request.body && typeof request.body === 'object' && typeof request.body.getReader === 'function') {
-      // Fall through to stream reading when body is a ReadableStream without request.text().
-    } else if (
+      const reader = request.body.getReader();
+      const chunks = [];
+      let totalBytes = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const buf = Buffer.isBuffer(value) ? value : Buffer.from(value);
+        totalBytes += buf.length;
+        if (totalBytes > MAX_JSON_BODY_BYTES) {
+          await reader.cancel().catch(() => {});
+          throw new HttpError(413, 'Request body is too large.');
+        }
+        chunks.push(buf);
+      }
+      return parseJsonText(Buffer.concat(chunks).toString('utf8'));
+    }
+    if (
       request.body
       && typeof request.body === 'object'
       && !Array.isArray(request.body)
       && !Buffer.isBuffer(request.body)
     ) {
+      let serialized;
+      try {
+        serialized = JSON.stringify(request.body);
+      } catch {
+        throw new HttpError(400, 'Invalid JSON body.');
+      }
+      if (Buffer.byteLength(serialized || '', 'utf8') > MAX_JSON_BODY_BYTES) {
+        throw new HttpError(413, 'Request body is too large.');
+      }
       return request.body;
-    } else {
-      throw new HttpError(400, 'Request body must be a JSON object.');
     }
+    throw new HttpError(400, 'Request body must be a JSON object.');
   }
 
   const chunks = [];
@@ -115,15 +192,10 @@ function requireMusicKey(request, expected, missingMessage) {
     return { ok: false, statusCode: 503, message: missingMessage };
   }
 
-  const provided = String(
-    (typeof request.headers?.get === 'function'
-      ? request.headers.get('x-yng-upload-key')
-      : request.headers?.['x-yng-upload-key']) ?? '',
-  );
-  const expectedBuffer = Buffer.from(expected);
-  const providedBuffer = Buffer.from(provided);
-  const matches = expectedBuffer.length === providedBuffer.length
-    && timingSafeEqual(expectedBuffer, providedBuffer);
+  const provided = getHeader(request, 'x-yng-upload-key');
+  const expectedDigest = createHash('sha256').update(String(expected), 'utf8').digest();
+  const providedDigest = createHash('sha256').update(provided, 'utf8').digest();
+  const matches = timingSafeEqual(expectedDigest, providedDigest);
 
   return matches
     ? { ok: true }
@@ -147,7 +219,7 @@ export function requireFavoriteKey(request) {
 }
 
 export function titleFromFilename(fileName) {
-  return fileName
+  return sanitizeText(fileName)
     .replace(/\.[^.]+$/, '')
     .replace(/[_-]+/g, ' ')
     .replace(/\s+/g, ' ')
@@ -175,12 +247,14 @@ export function formatDuration(seconds) {
 }
 
 export function publicUrlForKey(key) {
-  return `${PUBLIC_BASE_URL}/${encodeURI(key).replace(/%2F/g, '/')}`;
+  return `${PUBLIC_BASE_URL}/${String(key).split('/').map(encodeURIComponent).join('/')}`;
 }
 
 export function uploadFormatFromFilename(fileName) {
-  const extension = String(fileName || '').split('.').pop()?.toLowerCase() || '';
-  return UPLOAD_FORMATS[extension] || null;
+  const clean = sanitizeText(fileName);
+  const ext = extname(clean).toLowerCase();
+  if (!ext.startsWith('.')) return null;
+  return UPLOAD_FORMATS[ext.slice(1)] || null;
 }
 
 export function uploadContentType(fileName, contentType) {
@@ -192,15 +266,47 @@ export function uploadContentType(fileName, contentType) {
 }
 
 export function buildTrack(input) {
-  const fileName = String(input.fileName || '').trim();
+  const fileName = sanitizeText(input.fileName);
+  if (!fileName) {
+    throw new HttpError(400, 'File name is required.');
+  }
+  if (fileName.length > MAX_FILENAME_LENGTH) {
+    throw new HttpError(400, 'File name is too long.');
+  }
+
+  let title;
+  if (input.title !== undefined && input.title !== null && String(input.title) !== '') {
+    title = sanitizeText(input.title);
+    if (!title) {
+      throw new HttpError(400, 'Track title is invalid.');
+    }
+    if (title.length > MAX_TITLE_LENGTH) {
+      throw new HttpError(400, 'Track title is too long.');
+    }
+  } else {
+    title = sanitizeText(titleFromFilename(fileName)).slice(0, MAX_TITLE_LENGTH).trim() || 'Untitled';
+  }
+
+  let groupTitle = '';
+  if (input.groupTitle !== undefined && input.groupTitle !== null && String(input.groupTitle) !== '') {
+    groupTitle = sanitizeText(input.groupTitle);
+    if (!groupTitle) {
+      throw new HttpError(400, 'Group title is invalid.');
+    }
+    if (groupTitle.length > MAX_GROUP_TITLE_LENGTH) {
+      throw new HttpError(400, 'Group title is too long.');
+    }
+  }
+
   const sha256 = String(input.sha256 || '').toLowerCase();
-  const title = String(input.title || titleFromFilename(fileName)).trim() || 'Untitled';
-  const groupTitle = String(input.groupTitle || '').trim();
   const sizeBytes = Number(input.sizeBytes);
   const durationSeconds = Number(input.durationSeconds) || 0;
   const safeId = sha256 ? sha256.slice(0, 16) : randomUUID().replace(/-/g, '').slice(0, 16);
   const format = uploadFormatFromFilename(fileName);
-  const extension = format?.extension || 'mp3';
+  if (!format) {
+    throw new HttpError(400, 'Only .mp3 and .wav uploads are supported here.');
+  }
+  const extension = format.extension;
   const key = `${PREFIX}/${slugify(title)}-${safeId.slice(0, 12)}.${extension}`;
   const uploadedAt = new Date().toISOString();
 
@@ -222,7 +328,22 @@ export function buildTrack(input) {
 }
 
 export function validateUpload(input) {
-  const fileName = String(input.fileName || '').trim();
+  const fileName = sanitizeText(input.fileName);
+  if (!fileName) return 'File name is required.';
+  if (fileName.length > MAX_FILENAME_LENGTH) return 'File name is too long.';
+
+  if (input.title !== undefined && input.title !== null && String(input.title) !== '') {
+    const title = sanitizeText(input.title);
+    if (!title) return 'Track title is invalid.';
+    if (title.length > MAX_TITLE_LENGTH) return 'Track title is too long.';
+  }
+
+  if (input.groupTitle !== undefined && input.groupTitle !== null && String(input.groupTitle) !== '') {
+    const groupTitle = sanitizeText(input.groupTitle);
+    if (!groupTitle) return 'Group title is invalid.';
+    if (groupTitle.length > MAX_GROUP_TITLE_LENGTH) return 'Group title is too long.';
+  }
+
   const sizeBytes = Number(input.sizeBytes);
   const sha256 = String(input.sha256 || '').toLowerCase();
   const format = uploadFormatFromFilename(fileName);
@@ -244,9 +365,16 @@ export function validateUpload(input) {
 }
 
 export async function createUpload(track, contentType) {
-  const safeContentType = uploadContentType(track.fileName, contentType)
-    || uploadFormatFromFilename(track.fileName)?.defaultContentType
-    || 'application/octet-stream';
+  const format = uploadFormatFromFilename(track.fileName);
+  const matchedContentType = uploadContentType(track.fileName, contentType);
+  const safeContentType = matchedContentType && matchedContentType.startsWith('audio/')
+    ? matchedContentType
+    : (format?.defaultContentType || 'audio/mpeg');
+  const sizeBytes = Number(track.sizeBytes);
+  if (!Number.isFinite(sizeBytes) || sizeBytes <= 0 || sizeBytes > MAX_UPLOAD_BYTES) {
+    throw new HttpError(400, 'Upload size is invalid.');
+  }
+
   const metadata = {
     sha256: track.sha256,
     filename: encodeURIComponent(track.fileName),
@@ -259,6 +387,7 @@ export async function createUpload(track, contentType) {
     Bucket: BUCKET,
     Key: track.s3Key,
     ContentType: safeContentType,
+    ContentLength: sizeBytes,
     CacheControl: 'public, max-age=31536000, immutable',
     Metadata: metadata,
   });
@@ -280,19 +409,50 @@ export async function verifyUploadedTrack(track) {
     Key: track.s3Key,
   }));
 
-  if (head.ContentLength !== track.sizeBytes) {
-    throw new Error('Uploaded file size did not match.');
+  if (Number.isFinite(head.ContentLength) && head.ContentLength !== track.sizeBytes) {
+    throw new HttpError(400, 'Uploaded file size did not match.');
+  }
+
+  if (head.ContentLength !== undefined && !Number.isFinite(head.ContentLength)) {
+    throw new HttpError(400, 'Uploaded file size did not match.');
+  }
+
+  if (
+    typeof head.ContentType === 'string'
+    && head.ContentType.trim()
+    && !head.ContentType.trim().toLowerCase().startsWith('audio/')
+  ) {
+    throw new HttpError(400, 'Uploaded file content type must be audio.');
   }
 
   if (head.Metadata?.sha256 !== track.sha256) {
-    throw new Error('Uploaded file checksum metadata did not match.');
+    throw new HttpError(400, 'Uploaded file checksum metadata did not match.');
   }
 
   return true;
 }
 
-export async function readCatalog() {
+function isNotFoundError(error) {
+  return error?.name === 'NoSuchKey'
+    || error?.Code === 'NoSuchKey'
+    || error?.name === 'NotFound'
+    || error?.$metadata?.httpStatusCode === 404;
+}
+
+function isPreconditionFailedError(error) {
+  return error?.name === 'PreconditionFailed'
+    || error?.Code === 'PreconditionFailed'
+    || error?.$metadata?.httpStatusCode === 412;
+}
+
+export async function readCatalog(options = {}) {
+  const {
+    allowStaticFallback = true,
+    backfillUploadedAt = false,
+    includeEtag = false,
+  } = options;
   let catalog;
+  let etag = null;
 
   try {
     const object = await s3.send(new GetObjectCommand({
@@ -300,39 +460,58 @@ export async function readCatalog() {
       Key: CATALOG_KEY,
     }));
     catalog = sanitizeCatalog(JSON.parse(await object.Body.transformToString()));
-  } catch {
-    catalog = sanitizeCatalog(staticCatalog);
+    etag = object.ETag || null;
+  } catch (error) {
+    if (isNotFoundError(error) || allowStaticFallback) {
+      catalog = sanitizeCatalog(staticCatalog);
+    } else {
+      throw error;
+    }
   }
 
-  return sortCatalog({
+  const tracks = backfillUploadedAt
+    ? await tracksWithUploadedAt(catalog.tracks || [])
+    : (catalog.tracks || []);
+
+  const sorted = sortCatalog({
     ...catalog,
-    tracks: await tracksWithUploadedAt(catalog.tracks || []),
+    tracks,
   });
+
+  return includeEtag ? { catalog: sorted, etag } : sorted;
 }
 
-export async function readFavorites() {
+export async function readFavorites(options = {}) {
+  const { includeEtag = false } = options;
   try {
     const object = await s3.send(new GetObjectCommand({
       Bucket: BUCKET,
       Key: FAVORITES_KEY,
     }));
     const stored = JSON.parse(await object.Body.transformToString());
-    return {
+    const favorites = {
       trackIds: Array.isArray(stored.trackIds)
         ? [...new Set(stored.trackIds.filter(Boolean).map(String))]
         : [],
       updatedAt: String(stored.updatedAt || ''),
     };
+    return includeEtag ? { favorites, etag: object.ETag || null } : favorites;
   } catch (error) {
-    if (error?.name === 'NoSuchKey' || error?.$metadata?.httpStatusCode === 404) {
-      return { trackIds: [], updatedAt: '' };
+    if (isNotFoundError(error)) {
+      const empty = { trackIds: [], updatedAt: '' };
+      return includeEtag ? { favorites: empty, etag: null } : empty;
     }
     throw error;
   }
 }
 
-export async function writeFavorites(trackIds) {
-  const catalog = await readCatalog();
+export async function writeFavorites(trackIds, options = {}) {
+  const { catalog: providedCatalog = null, expectedEtag = null } = options;
+  const catalog = providedCatalog || await readCatalog({
+    allowStaticFallback: false,
+    backfillUploadedAt: false,
+    includeEtag: false,
+  });
   const catalogTrackIds = new Set((catalog.tracks || []).map(track => String(track.id)));
   const favorites = {
     trackIds: [...new Set(trackIds.filter(Boolean).map(String))]
@@ -340,13 +519,21 @@ export async function writeFavorites(trackIds) {
     updatedAt: new Date().toISOString(),
   };
 
-  await s3.send(new PutObjectCommand({
-    Bucket: BUCKET,
-    Key: FAVORITES_KEY,
-    Body: JSON.stringify(favorites, null, 2),
-    ContentType: 'application/json; charset=utf-8',
-    CacheControl: 'no-store',
-  }));
+  try {
+    await s3.send(new PutObjectCommand({
+      Bucket: BUCKET,
+      Key: FAVORITES_KEY,
+      Body: JSON.stringify(favorites, null, 2),
+      ContentType: 'application/json; charset=utf-8',
+      CacheControl: 'no-store',
+      ...(expectedEtag ? { IfMatch: expectedEtag } : {}),
+    }));
+  } catch (error) {
+    if (isPreconditionFailedError(error)) {
+      throw new HttpError(409, 'Concurrent update conflict; please retry');
+    }
+    throw error;
+  }
 
   return favorites;
 }
@@ -422,7 +609,8 @@ function sortCatalog(catalog) {
   };
 }
 
-export async function writeCatalog(tracks) {
+export async function writeCatalog(tracks, options = {}) {
+  const { expectedEtag = null } = options;
   const catalog = sortCatalog({
     generatedAt: new Date().toISOString(),
     source: 'web-upload',
@@ -432,13 +620,21 @@ export async function writeCatalog(tracks) {
     tracks,
   });
 
-  await s3.send(new PutObjectCommand({
-    Bucket: BUCKET,
-    Key: CATALOG_KEY,
-    Body: JSON.stringify(catalog, null, 2),
-    ContentType: 'application/json; charset=utf-8',
-    CacheControl: 'no-store',
-  }));
+  try {
+    await s3.send(new PutObjectCommand({
+      Bucket: BUCKET,
+      Key: CATALOG_KEY,
+      Body: JSON.stringify(catalog, null, 2),
+      ContentType: 'application/json; charset=utf-8',
+      CacheControl: 'no-store',
+      ...(expectedEtag ? { IfMatch: expectedEtag } : {}),
+    }));
+  } catch (error) {
+    if (isPreconditionFailedError(error)) {
+      throw new HttpError(409, 'Concurrent update conflict; please retry');
+    }
+    throw error;
+  }
 
   return catalog;
 }

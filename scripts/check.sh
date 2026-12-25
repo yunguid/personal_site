@@ -4,14 +4,27 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-SDLC_CHECK="/Users/luke/atlas/projects/.agents/skills/reinvent-sdlc/scripts/check-sdlc.sh"
-if [ -x "$SDLC_CHECK" ]; then
-  "$SDLC_CHECK" --strict "$ROOT_DIR"
-else
-  echo "Warning: $SDLC_CHECK not found; skipping global SDLC check" >&2
+SDLC_CHECK="${SDLC_CHECK:-}"
+if [ -z "$SDLC_CHECK" ]; then
+  for candidate in \
+    "/Users/luke/atlas/projects/.agents/skills/reinvent-sdlc/scripts/check-sdlc.sh" \
+    "$HOME/.agents/skills/reinvent-sdlc/scripts/check-sdlc.sh"; do
+    if [ -x "$candidate" ]; then
+      SDLC_CHECK="$candidate"
+      break
+    fi
+  done
 fi
 
-echo "==> Checking JS/MJS syntax"
+if [ -n "$SDLC_CHECK" ] && [ -x "$SDLC_CHECK" ]; then
+  "$SDLC_CHECK" --strict "$ROOT_DIR"
+else
+  echo "Warning: check-sdlc.sh not found; skipping global SDLC check" >&2
+fi
+
+echo "==> Checking shell and JS/MJS syntax"
+bash -n scripts/check.sh
+bash -n scripts/verify.sh
 while IFS= read -r -d '' file; do
   node --check "$file"
 done < <(find api src tools js -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | sort -z)
@@ -19,13 +32,26 @@ node --check vite.config.js
 node --check sw.js
 node --check public/sw.js
 
-echo "==> Checking JSON/manifest files and static asset references"
+echo "==> Checking JSON/manifest files, CSS/shader imports, and static asset references"
 node --input-type=module - "$ROOT_DIR" <<'JS'
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 
 const rootDir = process.argv[2];
+
+function walkFiles(dir, predicate) {
+  const results = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...walkFiles(fullPath, predicate));
+    } else if (entry.isFile() && predicate(fullPath)) {
+      results.push(fullPath);
+    }
+  }
+  return results.sort();
+}
 
 const jsonPaths = [
   'package.json',
@@ -46,8 +72,22 @@ function checkLocalRef(ref, baseDirs, context) {
     return;
   }
   const clean = decodeURIComponent(ref.split('?')[0].split('#')[0]).replace(/^\/+/, '');
-  const found = baseDirs.some(dir => existsSync(resolve(rootDir, dir, clean)));
+  const candidates = [clean];
+  if (clean === 'montana_gallery') {
+    candidates.push('montana_gallery.html');
+  }
+  const found = candidates.some(target =>
+    baseDirs.some(dir => existsSync(resolve(rootDir, dir, target))),
+  );
   assert.ok(found, `${context}: missing referenced asset ${ref}`);
+}
+
+// Verify all manifest icon paths exist under public/
+const manifest = JSON.parse(readFileSync(join(rootDir, 'public/manifest.webmanifest'), 'utf8'));
+assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0, 'public/manifest.webmanifest: icons array must be non-empty');
+for (const icon of manifest.icons) {
+  assert.ok(typeof icon?.src === 'string' && icon.src.length > 0, 'public/manifest.webmanifest: icon entry missing src');
+  checkLocalRef(icon.src, ['public'], 'public/manifest.webmanifest');
 }
 
 const htmlSpecs = [
@@ -71,12 +111,75 @@ for (const { file, baseDirs } of htmlSpecs) {
   }
 }
 
-// Verify external target="_blank" links in src/ specify rel="noopener noreferrer"
-for (const file of ['src/index.html', 'src/montana_gallery.html', 'src/yng-music.html', 'src/js/sections/WorkSection.js']) {
-  const text = readFileSync(join(rootDir, file), 'utf8');
-  for (const match of text.matchAll(/<a\b[^>]*target=["']_blank["'][^>]*>/g)) {
-    assert.match(match[0], /rel=["'][^"']*noopener[^"']*["']/, `${file}: target="_blank" link missing rel="noopener": ${match[0]}`);
+// Scan all src/**/*.{html,js} for target="_blank" markup and imperative assignments missing noopener
+const srcHtmlAndJs = walkFiles(
+  join(rootDir, 'src'),
+  file => file.endsWith('.html') || file.endsWith('.js'),
+);
+
+for (const fullPath of srcHtmlAndJs) {
+  const relFile = relative(rootDir, fullPath);
+  const text = readFileSync(fullPath, 'utf8');
+  const lines = text.split('\n');
+
+  for (const match of text.matchAll(/<a\b[^>]*\btarget\s*=\s*["']_blank["'][^>]*>/gi)) {
+    assert.match(
+      match[0],
+      /\brel\s*=\s*["'][^"']*\bnoopener\b[^"']*["']/i,
+      `${relFile}: target="_blank" link missing rel="noopener": ${match[0]}`,
+    );
   }
+
+  const imperativePatterns = [
+    /(\b[\w$]+)\s*\.\s*target\s*=\s*['"]_blank['"]/g,
+    /(\b[\w$]+)\s*\.\s*setAttribute\(\s*['"]target['"]\s*,\s*['"]_blank['"]\s*\)/g,
+  ];
+  for (const pattern of imperativePatterns) {
+    for (const match of text.matchAll(pattern)) {
+      const ident = match[1];
+      const lineIdx = text.slice(0, match.index).split('\n').length - 1;
+      const windowText = lines.slice(Math.max(0, lineIdx - 10), Math.min(lines.length, lineIdx + 11)).join('\n');
+      const escapedIdent = ident.replace(/\$/g, '\\$');
+      const relCheck = new RegExp(
+        `\\b${escapedIdent}\\s*\\.\\s*(?:rel\\s*=\\s*['"\`][^'"\`]*\\bnoopener\\b|setAttribute\\(\\s*['"]rel['"]\\s*,\\s*['"\`][^'"\`]*\\bnoopener\\b)`,
+        'i',
+      );
+      assert.match(
+        windowText,
+        relCheck,
+        `${relFile}:${lineIdx + 1}: ${ident}.target = '_blank' missing rel="noopener"`,
+      );
+    }
+  }
+}
+
+// Validate all CSS @import paths in src/styles/**/*.css resolve on disk
+const cssFiles = walkFiles(join(rootDir, 'src/styles'), file => file.endsWith('.css'));
+assert.ok(cssFiles.length > 0, 'src/styles: no CSS files found');
+for (const cssPath of cssFiles) {
+  const relFile = relative(rootDir, cssPath);
+  const css = readFileSync(cssPath, 'utf8');
+  for (const match of css.matchAll(/@import\s+(?:url\(\s*)?['"]([^'"]+)['"]\s*\)?/g)) {
+    const ref = match[1].trim();
+    if (!ref || ref.startsWith('http://') || ref.startsWith('https://') || ref.startsWith('//')) {
+      continue;
+    }
+    const clean = ref.split('?')[0].split('#')[0];
+    const resolved = clean.startsWith('/')
+      ? resolve(rootDir, 'src', clean.replace(/^\/+/, ''))
+      : resolve(dirname(cssPath), clean);
+    assert.ok(existsSync(resolved), `${relFile}: missing CSS @import target ${ref}`);
+  }
+}
+
+// Validate all src/shaders/* files referenced in src/js/webgl/FluidSimulation.js exist
+const fluidSimPath = join(rootDir, 'src/js/webgl/FluidSimulation.js');
+const fluidSimJs = readFileSync(fluidSimPath, 'utf8');
+const shaderImports = [...fluidSimJs.matchAll(/from\s+['"]([^'"]*shaders\/[^'"?]+)(?:\?raw)?['"]/g)];
+assert.ok(shaderImports.length > 0, 'src/js/webgl/FluidSimulation.js: no shader imports found');
+for (const match of shaderImports) {
+  const shaderPath = resolve(dirname(fluidSimPath), match[1]);
+  assert.ok(existsSync(shaderPath), `src/js/webgl/FluidSimulation.js: missing shader ${match[1]}`);
 }
 
 // Verify every Montana gallery entry has 320/400/640 WebP thumbnails
@@ -91,12 +194,15 @@ for (const match of listMatch[1].matchAll(/'([^']+)'/g)) {
   }
 }
 
-// Verify fallback music artwork PNGs exist
+// Verify fallback music artwork WebPs exist (never multi-MB PNGs)
 const musicJs = readFileSync(join(rootDir, 'src/yng-music-page.js'), 'utf8');
 const artMatch = musicJs.match(/const FALLBACK_TRACK_ARTWORK_URLS = \[([\s\S]*?)\];/);
 assert.ok(artMatch, 'src/yng-music-page.js: FALLBACK_TRACK_ARTWORK_URLS not found');
-for (const match of artMatch[1].matchAll(/'([^']+)'/g)) {
-  checkLocalRef(match[1], ['public'], 'src/yng-music-page.js');
+const artUrls = [...artMatch[1].matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1]);
+assert.ok(artUrls.length > 0, 'src/yng-music-page.js: FALLBACK_TRACK_ARTWORK_URLS must not be empty');
+for (const url of artUrls) {
+  assert.match(url, /\.webp(?:[?#]|$)/i, `src/yng-music-page.js: fallback artwork must be .webp, got ${url}`);
+  checkLocalRef(url, ['public'], 'src/yng-music-page.js');
 }
 JS
 

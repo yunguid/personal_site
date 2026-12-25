@@ -26,17 +26,28 @@ const imageNames = [
 
 // Lightbox state
 let currentIndex = 0;
+let lightboxLoadToken = 0;
+const preloadedFullRes = new Set();
 const lightbox = document.getElementById('lightbox');
 const lightboxImg = document.getElementById('lightbox-img');
+const lightboxCounter = document.getElementById('lightbox-counter');
+
+function webpFilename(imageName) {
+  return encodeURIComponent(imageName.replace(/\.jpe?g$/i, '.webp'));
+}
 
 function thumbnailSources(imageName) {
-  const webpName = encodeURIComponent(imageName.replace(/\.jpe?g$/i, '.webp'));
+  const webpName = webpFilename(imageName);
   return {
     src: `${thumbnailBaseUrl}/400/${webpName}`,
     srcset: [320, 400, 640]
-      .map(width => `${thumbnailBaseUrl}/${width}/${webpName} ${width}w`)
+      .map((width) => `${thumbnailBaseUrl}/${width}/${webpName} ${width}w`)
       .join(', '),
   };
+}
+
+function lightboxFallbackUrl(imageName) {
+  return `${thumbnailBaseUrl}/640/${webpFilename(imageName)}`;
 }
 
 function loadThumbnail(img) {
@@ -98,7 +109,7 @@ function initGallery() {
         observer.unobserve(img);
       });
     }, { rootMargin: '120px 0px' });
-    deferredImages.forEach(img => observer.observe(img));
+    deferredImages.forEach((img) => observer.observe(img));
   } else {
     deferredImages.forEach((img) => {
       loadThumbnail(img);
@@ -106,28 +117,67 @@ function initGallery() {
   }
 }
 
+function updateLightboxCounter() {
+  if (lightboxCounter) {
+    lightboxCounter.textContent = `${currentIndex + 1} / ${imageNames.length}`;
+  }
+}
+
+function preloadAdjacent(index) {
+  if (navigator.connection?.saveData) return;
+  const nextIndex = (index + 1) % imageNames.length;
+  const nextUrl = bucketUrl + encodeURIComponent(imageNames[nextIndex]);
+  if (preloadedFullRes.has(nextUrl)) return;
+  preloadedFullRes.add(nextUrl);
+
+  const preload = new Image();
+  preload.decoding = 'async';
+  preload.src = nextUrl;
+}
+
 // Lightbox functions
 function openLightbox(index) {
+  if (!lightbox || !lightboxImg) return;
   currentIndex = index;
+  if (!lightbox.open) {
+    lightbox.showModal();
+  }
   updateLightboxImage();
-  lightbox.showModal();
 }
 
 function closeLightbox() {
-  lightbox.close();
+  if (!lightbox) return;
+  lightboxLoadToken++;
+  if (lightbox.open) {
+    lightbox.close();
+  }
 }
 
 function updateLightboxImage() {
+  if (!lightboxImg) return;
+  const loadToken = ++lightboxLoadToken;
   const imageName = imageNames[currentIndex];
-  lightboxImg.src = bucketUrl + encodeURIComponent(imageName);
+  const fallbackUrl = lightboxFallbackUrl(imageName);
+  const fullResUrl = bucketUrl + encodeURIComponent(imageName);
+
+  // Immediately render the local cached 640px WebP so the photo never breaks.
+  lightboxImg.src = fallbackUrl;
   lightboxImg.alt = `Montana wilderness photo ${currentIndex + 1}`;
   lightboxImg.fetchPriority = 'high';
+  updateLightboxCounter();
 
-  for (const offset of [-1, 1]) {
-    const neighborIndex = (currentIndex + offset + imageNames.length) % imageNames.length;
-    const preload = new Image();
-    preload.src = bucketUrl + encodeURIComponent(imageNames[neighborIndex]);
-  }
+  // Attempt upgrading to the S3 full-resolution original in the background.
+  const fullResProbe = new Image();
+  fullResProbe.decoding = 'async';
+  fullResProbe.onload = () => {
+    if (loadToken !== lightboxLoadToken || !lightbox || !lightbox.open) return;
+    lightboxImg.src = fullResUrl;
+    preloadAdjacent(currentIndex);
+  };
+  fullResProbe.onerror = () => {
+    // Keep the crisp local 640px WebP displayed on S3 failure or offline state.
+  };
+  fullResProbe.src = fullResUrl;
 }
 
 function nextImage() {
@@ -142,22 +192,63 @@ function prevImage() {
 
 // Event listeners
 document.addEventListener('DOMContentLoaded', () => {
-  // Init gallery
   initGallery();
+  if (!lightbox) return;
 
   // Lightbox controls
-  document.querySelector('.lightbox-close').addEventListener('click', closeLightbox);
-  document.querySelector('.lightbox-prev').addEventListener('click', prevImage);
-  document.querySelector('.lightbox-next').addEventListener('click', nextImage);
+  document.querySelector('.lightbox-close')?.addEventListener('click', closeLightbox);
+  document.querySelector('.lightbox-prev')?.addEventListener('click', prevImage);
+  document.querySelector('.lightbox-next')?.addEventListener('click', nextImage);
+
+  lightbox.addEventListener('close', () => {
+    lightboxLoadToken++;
+  });
 
   // Keyboard navigation
   document.addEventListener('keydown', (e) => {
     if (!lightbox.open) return;
 
-    if (e.key === 'Escape') closeLightbox();
-    if (e.key === 'ArrowRight') nextImage();
-    if (e.key === 'ArrowLeft') prevImage();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeLightbox();
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      nextImage();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      prevImage();
+    }
   });
+
+  // Touch swipe navigation
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchTracking = false;
+  const SWIPE_THRESHOLD_PX = 40;
+
+  lightbox.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) {
+      touchTracking = false;
+      return;
+    }
+    touchTracking = true;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+
+  lightbox.addEventListener('touchend', (e) => {
+    if (!touchTracking || e.changedTouches.length !== 1) return;
+    touchTracking = false;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) <= Math.abs(dy)) return;
+    if (dx < 0) nextImage();
+    else prevImage();
+  }, { passive: true });
+
+  lightbox.addEventListener('touchcancel', () => {
+    touchTracking = false;
+  }, { passive: true });
 
   // Click outside image to close
   lightbox.addEventListener('click', (e) => {

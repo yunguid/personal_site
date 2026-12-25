@@ -161,9 +161,41 @@ function bufferedAheadSeconds(element, position) {
   return 0;
 }
 
-function slowConnection() {
-  const type = navigator.connection?.effectiveType || '';
-  return navigator.connection?.saveData || type.includes('2g');
+function isWavTrack(track) {
+  if (!track) return false;
+  if (String(track.format || '').toLowerCase() === 'wav') return true;
+  return /\.wave?(?:$|[?#])/i.test(String(track.fileName || track.url || ''));
+}
+
+function shouldSkipWarmup() {
+  const connection = navigator.connection;
+  if (!connection) return false;
+  if (connection.saveData) return true;
+  const type = String(connection.effectiveType || '').toLowerCase();
+  return type === 'slow-2g' || type === '2g' || type === '3g';
+}
+
+function updateTotalBytesFromResponse(localSession, response) {
+  const contentRange = response.headers.get('content-range') || '';
+  const rangeMatch = /\/(\d+)\s*$/.exec(contentRange);
+  if (rangeMatch) {
+    const total = Number(rangeMatch[1]);
+    if (Number.isFinite(total) && total > 0) {
+      localSession.totalBytes = total;
+      return;
+    }
+  }
+
+  const contentLength = Number(response.headers.get('content-length'));
+  if (!Number.isFinite(contentLength) || contentLength <= 0) return;
+
+  if (response.status === 206) {
+    if (!localSession.totalBytes) {
+      localSession.totalBytes = localSession.receivedBytes + contentLength;
+    }
+  } else if (response.status === 200) {
+    localSession.totalBytes = contentLength;
+  }
 }
 
 export function createTrackLoader({ onState, onProgress, onFilled } = {}) {
@@ -211,12 +243,24 @@ export function createTrackLoader({ onState, onProgress, onFilled } = {}) {
     return url;
   }
 
+  function clearHoldTimer(targetSession) {
+    if (targetSession?.holdTimer) {
+      window.clearInterval(targetSession.holdTimer);
+      targetSession.holdTimer = 0;
+    }
+  }
+
   function teardown() {
     if (!session) return;
     const previous = session;
     session = null;
     previous.disposed = true;
-    if (previous.gateTimer) window.clearInterval(previous.gateTimer);
+    previous.downloadingBlob = false;
+    if (previous.gateTimer) {
+      window.clearInterval(previous.gateTimer);
+      previous.gateTimer = 0;
+    }
+    clearHoldTimer(previous);
     try {
       previous.abortController?.abort();
     } catch {
@@ -248,10 +292,12 @@ export function createTrackLoader({ onState, onProgress, onFilled } = {}) {
       objectUrl: null,
       activeUrl: null,
       disposed: false,
+      downloadingBlob: false,
       fillDone: false,
       gateOpened: false,
       gatePaused: false,
       gateTimer: 0,
+      holdTimer: 0,
       resolveAttach: null,
       receivedBytes: 0,
       totalBytes: Number(track.sizeBytes) || 0,
@@ -354,16 +400,17 @@ export function createTrackLoader({ onState, onProgress, onFilled } = {}) {
     if (bufferedAheadSeconds(element, element.currentTime || 0) >= 1) return;
 
     localSession.gatePaused = true;
+    clearHoldTimer(localSession);
     element.pause();
     emit(onState, track, 'rebuffering');
 
-    const timer = window.setInterval(() => {
+    localSession.holdTimer = window.setInterval(() => {
       if (localSession.disposed || !localSession.gatePaused) {
-        window.clearInterval(timer);
+        clearHoldTimer(localSession);
         return;
       }
       if (!gateSatisfied(localSession, REBUFFER_LEAD)) return;
-      window.clearInterval(timer);
+      clearHoldTimer(localSession);
       localSession.gatePaused = false;
       element.play().then(() => {
         emit(onState, track, 'streaming');
@@ -395,12 +442,14 @@ export function createTrackLoader({ onState, onProgress, onFilled } = {}) {
         if (localSession.receivedBytes && response.status === 200) {
           throw new Error('range ignored');
         }
+        updateTotalBytesFromResponse(localSession, response);
 
         const reader = response.body.getReader();
         for (;;) {
           const { done, value } = await reader.read();
           if (done) return true;
-          if (localSession.disposed) return false;
+          if (localSession.disposed || localSession.abortController.signal.aborted) return false;
+          if (value?.length) retries = 0;
           noteChunk(localSession, value.length);
           onChunk(value);
         }
@@ -417,6 +466,7 @@ export function createTrackLoader({ onState, onProgress, onFilled } = {}) {
     return new Promise((resolve, reject) => {
       let sourceBuffer = null;
       let streamDone = false;
+      let appendError = null;
       const queue = [];
       const chunks = [];
 
@@ -432,14 +482,23 @@ export function createTrackLoader({ onState, onProgress, onFilled } = {}) {
       }
 
       const pump = () => {
-        if (!sourceBuffer || sourceBuffer.updating || localSession.disposed) return;
+        if (!sourceBuffer || sourceBuffer.updating || localSession.disposed || appendError) return;
         if (queue.length) {
           try {
             sourceBuffer.appendBuffer(queue.shift());
-          } catch {
-            // Quota exceeded or invalid append: stop feeding, keep what played.
+          } catch (error) {
+            // Quota exceeded or invalid append: stop feeding and abort download cleanly.
+            appendError = error;
+            queue.length = 0;
             try {
-              if (mediaSource.readyState === 'open') mediaSource.endOfStream();
+              localSession.abortController?.abort();
+            } catch {
+              // AbortController may already be settled.
+            }
+            try {
+              if (mediaSource.readyState === 'open' && !sourceBuffer.updating) {
+                mediaSource.endOfStream();
+              }
             } catch {
               // ignore
             }
@@ -468,7 +527,7 @@ export function createTrackLoader({ onState, onProgress, onFilled } = {}) {
       localSession.cleanup = () => element.removeEventListener('waiting', onWaiting);
 
       mediaSource.addEventListener('sourceopen', async () => {
-        if (localSession.disposed) return;
+        if (localSession.disposed || sourceBuffer) return;
         try {
           sourceBuffer = mediaSource.addSourceBuffer(MSE_MIME);
         } catch (error) {
@@ -499,10 +558,28 @@ export function createTrackLoader({ onState, onProgress, onFilled } = {}) {
 
         try {
           const completed = await pumpDownload(localSession, (value) => {
+            if (appendError) return;
             chunks.push(value);
             queue.push(value);
             pump();
           });
+          if (appendError) {
+            if (localSession.disposed) return;
+            if (localSession.gateOpened) {
+              streamDone = true;
+              try {
+                if (mediaSource.readyState === 'open' && !sourceBuffer.updating) {
+                  mediaSource.endOfStream();
+                }
+              } catch {
+                // ignore
+              }
+              return;
+            }
+            localSession.resolveAttach = null;
+            reject(appendError);
+            return;
+          }
           if (!completed || localSession.disposed) return;
 
           streamDone = true;
@@ -525,7 +602,7 @@ export function createTrackLoader({ onState, onProgress, onFilled } = {}) {
             reject(error);
           }
         }
-      });
+      }, { once: true });
 
       if (window.ManagedMediaSource && mediaSource instanceof window.ManagedMediaSource) {
         // ManagedMediaSource refuses to open while remote playback is possible.
@@ -544,6 +621,7 @@ export function createTrackLoader({ onState, onProgress, onFilled } = {}) {
   // progress, then play from a local blob. Trades startup wait for playback
   // that cannot stall.
   async function downloadToBlob(element, track, localSession) {
+    localSession.downloadingBlob = true;
     localSession.abortController = new AbortController();
     // Restart the byte counters: an aborted MSE attempt may have consumed part
     // of the stream, and this path needs the file from byte zero.
@@ -552,23 +630,32 @@ export function createTrackLoader({ onState, onProgress, onFilled } = {}) {
     localSession.sampleBytes = 0;
     localSession.sampleStart = 0;
     const chunks = [];
-    const completed = await pumpDownload(localSession, value => chunks.push(value));
-    if (!completed || localSession.disposed) return { source: 'aborted' };
+    try {
+      const completed = await pumpDownload(localSession, value => chunks.push(value));
+      if (!completed || localSession.disposed) return { source: 'aborted' };
 
-    const mime = mimeForTrack(track);
-    const blob = new Blob(chunks, { type: mime });
-    const url = rememberBlob(track, blob);
-    cachePut(track.url, blob, mime);
-    element.src = url;
-    localSession.activeUrl = url;
-    localSession.gateOpened = true;
-    finishFill(localSession);
-    emit(onState, track, 'streaming');
-    return { source: 'blob' };
+      const mime = mimeForTrack(track);
+      const blob = new Blob(chunks, { type: mime });
+      const url = rememberBlob(track, blob);
+      cachePut(track.url, blob, mime);
+      element.src = url;
+      localSession.activeUrl = url;
+      localSession.gateOpened = true;
+      finishFill(localSession);
+      emit(onState, track, 'streaming');
+      return { source: 'blob' };
+    } finally {
+      localSession.downloadingBlob = false;
+    }
   }
 
   async function attach(element, track) {
     teardown();
+    try {
+      element.pause();
+    } catch {
+      // Ignore if the element is not ready to pause.
+    }
     // A real play takes priority: abort warmup and prefetch downloads in flight.
     pauseWarmup();
     abortPrefetches();
@@ -619,6 +706,13 @@ export function createTrackLoader({ onState, onProgress, onFilled } = {}) {
           window.clearInterval(localSession.gateTimer);
           localSession.gateTimer = 0;
         }
+        clearHoldTimer(localSession);
+        try {
+          localSession.cleanup?.();
+        } catch {
+          // Element listener may already be removed.
+        }
+        localSession.cleanup = null;
         if (localSession.objectUrl) {
           URL.revokeObjectURL(localSession.objectUrl);
           localSession.objectUrl = null;
@@ -653,21 +747,30 @@ export function createTrackLoader({ onState, onProgress, onFilled } = {}) {
     return Boolean(session && !session.disposed && !session.gateOpened);
   }
 
+  // True while a full blob download (e.g. WAV) is still in flight.
+  function isDownloadingBlob() {
+    return Boolean(session && !session.disposed && session.downloadingBlob);
+  }
+
   // The listener insists (clicked play during a hold): start with whatever is
-  // buffered right now. Blob downloads cannot start early — there is no
-  // playable partial data — so only MSE start gates and mid-play holds react.
+  // buffered right now. Blob downloads and cache lookups cannot start early —
+  // return 'loading' so the caller does not fall through to a stale audio.src.
   function forceStart() {
     if (!session || session.disposed) return false;
-    if (!session.gateOpened && session.resolveAttach) {
-      openGate(session);
-      return true;
+    if (!session.gateOpened) {
+      if (session.resolveAttach) {
+        openGate(session);
+        return 'started';
+      }
+      return 'loading';
     }
     if (session.gatePaused) {
+      clearHoldTimer(session);
       session.gatePaused = false;
       session.element.play().catch(() => {
         emit(onState, session.track, 'suspended');
       });
-      return true;
+      return 'resumed';
     }
     return false;
   }
@@ -716,14 +819,17 @@ export function createTrackLoader({ onState, onProgress, onFilled } = {}) {
     return !session || session.fillDone || session.disposed;
   }
 
-  // Sequentially pre-fill the given tracks (typically the first few visible)
-  // so clicking the top of the list plays instantly. Defers to any foreground
-  // load: attach() aborts the in-flight warmup fetch, and the queue resumes
-  // the same track once the foreground stream has finished filling.
-  async function warmup(tracks) {
-    if (slowConnection()) return;
-    warmupQueue = tracks.filter(Boolean);
-    if (warmupRunning) return;
+  // Sequentially pre-fill at most one non-WAV MP3 track on fast connections
+  // so clicking the top of the list plays instantly without heavy cold-visit
+  // bandwidth burn. Defers to any foreground load.
+  async function warmup(tracks, { maxTracks = 1, includeWav = false } = {}) {
+    if (shouldSkipWarmup()) return;
+    const limit = Math.max(0, Number(maxTracks) || 0);
+    if (!limit) return;
+    warmupQueue = (Array.isArray(tracks) ? tracks : [])
+      .filter(track => Boolean(track?.url) && (includeWav || !isWavTrack(track)))
+      .slice(0, limit);
+    if (!warmupQueue.length || warmupRunning) return;
     warmupRunning = true;
     try {
       while (warmupQueue.length) {
@@ -750,5 +856,15 @@ export function createTrackLoader({ onState, onProgress, onFilled } = {}) {
     }
   }
 
-  return { attach, prefetch, warmup, teardown, isGatePaused, isGateWaiting, forceStart };
+  return {
+    attach,
+    prefetch,
+    warmup,
+    teardown,
+    cancel: teardown,
+    isGatePaused,
+    isGateWaiting,
+    isDownloadingBlob,
+    forceStart,
+  };
 }

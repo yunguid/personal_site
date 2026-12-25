@@ -40,7 +40,7 @@
 
 .music-archive-header p {
   margin: 0;
-  color: rgba(255, 255, 240, 0.58);
+  color: rgba(255, 255, 240, 0.74);
   font-size: 0.95rem;
 }
 
@@ -48,9 +48,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.65rem;
-  height: 1.65rem;
-  color: rgba(255, 255, 240, 0.72);
+  width: 2.25rem;
+  height: 2.25rem;
+  color: rgba(255, 255, 240, 0.78);
   font-family: var(--font-serif);
   font-size: 1.45rem;
   line-height: 1;
@@ -66,8 +66,8 @@
 }
 
 .music-archive-back:focus-visible {
-  outline: 1px solid rgba(255, 255, 240, 0.65);
-  outline-offset: 4px;
+  outline: 2px solid rgba(199, 210, 254, 0.88);
+  outline-offset: 3px;
 }
 
 /* One quiet console row: no card, no nested boxes */
@@ -97,58 +97,41 @@
   min-width: 0;
   overflow: hidden;
   justify-self: end;
-  color: rgba(255, 255, 240, 0.45);
+  color: rgba(255, 255, 240, 0.74);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   letter-spacing: 0.03em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .music-player-meta {
-  color: rgba(255, 255, 240, 0.45);
+  margin-top: 0.2rem;
+  color: rgba(255, 255, 240, 0.76);
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.7rem;
   letter-spacing: 0.03em;
   text-transform: lowercase;
+}
+
+.music-player-meta.is-error {
+  color: #fda4af;
 }
 
 .music-player-timeline {
-  color: rgba(255, 255, 240, 0.5);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.03em;
-}
-
-/* Row text: quiet lowercase mono, no shouting */
-.music-track-number {
-  color: rgba(255, 255, 240, 0.38);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.05em;
-}
-
-.music-track-sub {
-  margin: 0;
-  overflow: hidden;
-  color: rgba(255, 255, 240, 0.42);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.03em;
-  text-transform: lowercase;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.music-track-duration {
-  justify-self: end;
-  color: rgba(255, 255, 240, 0.55);
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem;
+  gap: 0.6rem;
+  align-items: center;
+  color: rgba(255, 255, 240, 0.74);
   font-family: var(--font-mono);
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.03em;
-  white-space: nowrap;
+}
+
+.music-player-timeline span:last-child {
+  text-align: right;
 }
 
 .music-search-field,
@@ -157,13 +140,12 @@
 }
 
 .music-search-field {
-  min-width: 0;
-  border-bottom: 1px solid rgba(255, 255, 240, 0.16);
+  border-bottom: 1px solid rgba(255, 255, 240, 0.22);
   transition: border-color var(--transition-normal);
 }
 
 .music-search-field:focus-within {
-  border-bottom-color: rgba(255, 255, 240, 0.55);
+  border-bottom-color: rgba(199, 210, 254, 0.85);
 }
 
 .music-sort-field {
@@ -173,7 +155,7 @@
 .music-search {
   width: 100%;
   border: 0;
-  border-radius: 0;
+  border-radius: 2px;
   background: transparent;
   color: var(--color-ivory);
   font: inherit;
@@ -182,21 +164,26 @@
 }
 
 .music-search::placeholder {
-  color: rgba(255, 255, 240, 0.36);
+  color: rgba(255, 255, 240, 0.68);
 }
 
 .music-search:focus {
   outline: none;
 }
 
+.music-search:focus-visible {
+  outline: 2px solid rgba(199, 210, 254, 0.88);
+  outline-offset: 4px;
+}
+
 .music-sort {
   width: 100%;
   min-width: 0;
-  min-height: 2.2rem;
+  min-height: 2.25rem;
   border: 0;
-  border-radius: 0;
+  border-radius: 2px;
   background: transparent;
-  color: rgba(255, 255, 240, 0.78);
+  color: rgba(255, 255, 240, 0.84);
   font: inherit;
   font-size: 0.95rem;
   cursor: pointer;
@@ -207,14 +194,10 @@
   color: var(--color-ivory);
 }
 
-.music-sort:focus {
-  outline: none;
-}
-
 .music-sort:focus-visible {
   color: var(--color-ivory);
-  outline: 1px solid rgba(255, 255, 240, 0.55);
-  outline-offset: 2px;
+  outline: 2px solid rgba(199, 210, 254, 0.88);
+  outline-offset: 3px;
 }
 
 .music-sort option {
@@ -222,19 +205,19 @@
   background: #0a0e1e;
 }
 
-
 .music-favorites-filter {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  min-height: 2.2rem;
-  padding: 0 0.2rem;
+  min-height: 2.25rem;
+  padding: 0 0.25rem;
   border: 0;
+  border-radius: 4px;
   background: transparent;
-  color: rgba(255, 255, 240, 0.55);
+  color: rgba(255, 255, 240, 0.76);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   letter-spacing: 0.03em;
   text-transform: lowercase;
   transition: color var(--transition-normal);
@@ -253,7 +236,6 @@
 .music-favorites-filter:hover,
 .music-favorites-filter:focus-visible {
   color: var(--color-ivory);
-  outline: 0;
 }
 
 .music-favorites-filter.is-active {
@@ -261,54 +243,13 @@
 }
 
 .music-favorites-filter:focus-visible {
-  outline: 1px solid rgba(255, 255, 240, 0.55);
-  outline-offset: 2px;
+  outline: 2px solid rgba(199, 210, 254, 0.88);
+  outline-offset: 3px;
 }
 
 .music-favorites-filter.is-active svg,
 .music-track-favorite.is-favorite svg {
   fill: currentColor;
-}
-
-.music-archive-list {
-  display: grid;
-  /* Explicit min-0 column: rows skipped by content-visibility keep a
-     remembered inline size, which must never prop the track open after
-     the viewport narrows. */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-  margin-top: 0.7rem;
-}
-
-/* One continuous list with inset hairline separators */
-.music-archive-list > * {
-  position: relative;
-}
-
-.music-archive-list > * + *::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0.82rem;
-  left: 0.82rem;
-  height: 1px;
-  background: rgba(255, 255, 240, 0.06);
-  pointer-events: none;
-}
-
-.music-archive-list > .music-track-group,
-.music-archive-list > .music-archive-track {
-  content-visibility: auto;
-  contain-intrinsic-block-size: auto 4.25rem;
-}
-
-/* Invisible marker that pulls the next window of rows in as it nears the viewport */
-.music-archive-sentinel {
-  height: 1px;
-}
-
-.music-archive-list > .music-archive-sentinel::after {
-  content: none;
 }
 
 .music-visualizer {
@@ -346,7 +287,7 @@
 .music-player {
   position: sticky;
   top: 0.75rem;
-  z-index: 2;
+  z-index: 6;
   display: grid;
   grid-template-columns: auto minmax(9rem, 1fr) minmax(16rem, 30rem);
   gap: 0.65rem 1rem;
@@ -354,9 +295,9 @@
   min-height: 3.4rem;
   margin: 0.25rem 0 0.6rem;
   padding: 0.5rem 0.7rem;
-  border: 1px solid rgba(255, 255, 240, 0.1);
+  border: 1px solid rgba(255, 255, 240, 0.12);
   border-radius: 8px;
-  background: rgba(4, 6, 14, 0.84);
+  background: rgba(4, 6, 14, 0.86);
   box-shadow: 0 0.5rem 1.6rem rgba(0, 0, 0, 0.28);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
@@ -370,27 +311,26 @@
 
 .music-player-toggle,
 .music-player-shuffle {
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  min-width: 2.35rem;
+  height: 2.35rem;
+  min-height: 2.35rem;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 999px;
   color: var(--color-ivory);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.035));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0.45rem 1.2rem rgba(0, 0, 0, 0.24);
   transition:
     transform var(--transition-fast),
     background var(--transition-normal),
     border-color var(--transition-normal),
     color var(--transition-normal),
     opacity var(--transition-normal);
-}
-
-.music-player-toggle,
-.music-player-shuffle {
-  display: grid;
-  place-items: center;
-  width: 2.25rem;
-  min-width: 2.25rem;
-  height: 2.25rem;
-  min-height: 2.25rem;
-  background: transparent;
 }
 
 .music-player-icon {
@@ -445,7 +385,7 @@
   height: 1.15rem;
   margin: auto;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 240, 0.22);
+  border: 2px solid rgba(255, 255, 240, 0.24);
   border-top-color: var(--color-ivory);
   animation: music-buffer-spin 0.7s linear infinite;
 }
@@ -453,12 +393,6 @@
 @keyframes music-buffer-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .music-player-toggle.is-buffering::after {
-    animation-duration: 1.6s;
   }
 }
 
@@ -494,8 +428,11 @@
 .music-player-toggle:not(:disabled):focus-visible,
 .music-player-shuffle:not(:disabled):hover,
 .music-player-shuffle:not(:disabled):focus-visible {
-  border-color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.38);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.2), rgba(165, 180, 252, 0.1));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 0.65rem 1.5rem rgba(0, 0, 0, 0.3);
 }
 
 .music-player-toggle:not(:disabled):active,
@@ -505,8 +442,8 @@
 
 .music-player-toggle:focus-visible,
 .music-player-shuffle:focus-visible {
-  outline: 1px solid rgba(255, 255, 240, 0.65);
-  outline-offset: 4px;
+  outline: 2px solid rgba(199, 210, 254, 0.9);
+  outline-offset: 3px;
 }
 
 .music-player-now {
@@ -529,21 +466,6 @@
   white-space: nowrap;
 }
 
-.music-player-meta {
-  margin-top: 0.2rem;
-}
-
-.music-player-timeline {
-  display: grid;
-  grid-template-columns: 2.4rem minmax(0, 1fr) 2.4rem;
-  gap: 0.6rem;
-  align-items: center;
-}
-
-.music-player-timeline span:last-child {
-  text-align: right;
-}
-
 /* Hairline scrubber: a 3px line inside a tall hit area, thumb appears on
    pointer or keyboard engagement */
 .music-player-progress {
@@ -559,9 +481,9 @@
       var(--color-ivory) var(--player-progress),
       rgba(255, 255, 240, 0.4) var(--player-progress),
       rgba(255, 255, 240, 0.4) max(var(--player-buffered), var(--player-download)),
-      rgba(255, 255, 240, 0.14) max(var(--player-buffered), var(--player-download)))
+      rgba(255, 255, 240, 0.16) max(var(--player-buffered), var(--player-download)))
     no-repeat left center / 100% 3px;
-  border-radius: 0;
+  border-radius: 2px;
   cursor: pointer;
 }
 
@@ -575,8 +497,8 @@
 }
 
 .music-player-progress:focus-visible {
-  outline: 1px solid rgba(255, 255, 240, 0.55);
-  outline-offset: 2px;
+  outline: 2px solid rgba(199, 210, 254, 0.9);
+  outline-offset: 3px;
 }
 
 .music-player-progress::-webkit-slider-runnable-track {
@@ -632,10 +554,7 @@
 
 /* Touch devices have no hover: keep the thumb visible */
 @media (hover: none) {
-  .music-player-progress::-webkit-slider-thumb {
-    opacity: 1;
-  }
-
+  .music-player-progress::-webkit-slider-thumb,
   .music-player-progress::-moz-range-thumb {
     opacity: 1;
   }
@@ -656,9 +575,14 @@
   width: 100%;
   min-height: 2.7rem;
   padding: 0.58rem 0.68rem 0.58rem 0.78rem;
-  border: 1px solid rgba(255, 255, 240, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 6px;
-  background: rgba(255, 255, 240, 0.04);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.035));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0.45rem 1.2rem rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   color: var(--color-ivory);
   text-align: left;
   transition: background var(--transition-normal), border-color var(--transition-normal), color var(--transition-normal);
@@ -673,7 +597,7 @@
 
 .music-upload-secondary,
 .music-upload-status {
-  color: rgba(255, 255, 240, 0.5);
+  color: rgba(255, 255, 240, 0.74);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   letter-spacing: 0.04em;
@@ -682,7 +606,6 @@
 .music-upload-secondary {
   flex: none;
   padding: 0;
-  color: rgba(255, 255, 240, 0.55);
   line-height: 1;
   text-transform: uppercase;
 }
@@ -703,7 +626,7 @@
   height: 0.24rem;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(255, 255, 240, 0.12);
+  background: rgba(255, 255, 240, 0.14);
 }
 
 .music-upload.has-progress .music-upload-progress {
@@ -724,145 +647,277 @@
 .music-upload.is-uploading .music-upload-button,
 .music-upload-button:hover,
 .music-upload-button:focus-visible {
-  border-color: rgba(255, 255, 240, 0.22);
-  background: rgba(255, 255, 240, 0.075);
-  outline: 0;
+  border-color: rgba(255, 255, 255, 0.36);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.2), rgba(165, 180, 252, 0.08));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 0.65rem 1.5rem rgba(0, 0, 0, 0.3);
 }
 
 .music-upload-button:focus-visible {
-  outline: 1px solid rgba(255, 255, 240, 0.55);
-  outline-offset: 2px;
+  outline: 2px solid rgba(199, 210, 254, 0.9);
+  outline-offset: 3px;
 }
 
 .music-upload.is-dragging .music-upload-primary::after {
   content: " now";
 }
 
-.music-archive-track {
+/* Artwork records: the archive is intentionally paged so only a small,
+   legible shelf of tracks is mounted at once. */
+@keyframes music-vinyl-spin {
+  to { transform: rotate(1turn); }
+}
+
+.music-archive-list {
   display: grid;
-  grid-template-columns: 2.6rem minmax(0, 1fr) auto 2rem;
-  align-items: center;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.85rem;
-  width: 100%;
-  min-height: 4.1rem;
+  align-items: start;
+  margin-top: 1rem;
+  scroll-margin-top: 7.5rem;
+}
+
+.music-archive-empty {
+  grid-column: 1 / -1;
   margin: 0;
-  padding: 0.8rem 0.82rem;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
+  padding: 2rem 0;
+  color: rgba(255, 255, 240, 0.74);
+}
+
+.music-archive-track {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 240, 0.07);
+  border-radius: 14px;
+  background: rgba(4, 6, 14, 0.66);
   color: inherit;
-  text-align: left;
   transition:
     background var(--transition-normal),
     border-color var(--transition-normal),
     color var(--transition-normal);
 }
 
-.music-track-main {
-  display: grid;
-  gap: 0.24rem;
-  min-width: 0;
-}
-
-.music-track-favorite {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  justify-self: end;
-  align-self: center;
-  width: 2rem;
-  min-width: 2rem;
-  height: 2rem;
-  min-height: 2rem;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: rgba(255, 255, 240, 0.34);
-  transition: background var(--transition-normal), color var(--transition-normal), transform var(--transition-fast);
-}
-
-.music-track-favorite:hover,
-.music-track-favorite:focus-visible,
-.music-track-favorite.is-favorite {
-  background: rgba(165, 180, 252, 0.1);
-  color: var(--color-indigo-lighter);
-  outline: 0;
-}
-
-.music-track-favorite:focus-visible {
-  outline: 1px solid rgba(255, 255, 240, 0.55);
-  outline-offset: 2px;
-}
-
-/* Every top-level row reserves the same right-hand control rail so the
-   favorite / expand / add columns align across single and grouped rows. */
-.music-archive-list > .music-archive-track,
-.music-track-group-row > .music-archive-track {
-  padding-right: 6.2rem;
-}
-
 .music-archive-track:hover,
-.music-archive-track:focus-visible,
+.music-archive-track:focus-within {
+  color: var(--color-ivory);
+  border-color: rgba(255, 255, 240, 0.16);
+  background: rgba(10, 14, 28, 0.74);
+}
+
 .music-archive-track.is-active {
   color: var(--color-ivory);
-  border-color: rgba(255, 255, 240, 0.08);
-  background: rgba(255, 255, 240, 0.04);
+  border-color: rgba(165, 180, 252, 0.42);
+  background: rgba(14, 18, 36, 0.78);
 }
 
-.music-archive-track:focus-visible {
-  outline: 1px solid rgba(255, 255, 240, 0.32);
-  outline-offset: 0;
-}
-
-.music-archive-track.is-active .music-track-number,
 .music-archive-track.is-active .music-track-title,
 .music-archive-track.is-active .music-track-duration {
   color: var(--color-ivory);
 }
 
-.music-archive-track.is-active {
-  border-color: rgba(165, 180, 252, 0.32);
+.music-track-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-items: center;
+  gap: 0.58rem;
+  width: 100%;
+  margin: 0;
+  padding: 0.78rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.music-track-play:focus-visible {
+  outline: 2px solid rgba(199, 210, 254, 0.9);
+  outline-offset: -2px;
+}
+
+.music-track-record {
+  position: relative;
+  display: block;
+  width: min(100%, 10rem);
+  aspect-ratio: 1;
+  overflow: hidden;
+  margin: 0 auto;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, transparent 0 3px, rgba(255, 255, 255, 0.055) 4px, transparent 5px),
+    radial-gradient(circle at 36% 30%, #30313a 0, #12131a 42%, #030408 74%);
+  box-shadow: 0 0.8rem 1.8rem rgba(0, 0, 0, 0.34);
+  transform: rotate(0deg);
+}
+
+.music-track-record::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  background: linear-gradient(132deg, rgba(255, 255, 255, 0.18), transparent 25%, transparent 68%, rgba(165, 180, 252, 0.12));
+  pointer-events: none;
+}
+
+.music-track-record img {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.music-track-record-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 17%;
+  aspect-ratio: 1;
+  border: 1px solid rgba(255, 255, 240, 0.28);
+  border-radius: 50%;
+  background: rgba(3, 4, 8, 0.92);
+  color: rgba(255, 255, 240, 0.84);
+  font-family: var(--font-mono);
+  font-size: clamp(0.46rem, 0.8vw, 0.62rem);
+  transform: translate(-50%, -50%);
+}
+
+.music-archive-track.is-playing .music-track-record {
+  animation: music-vinyl-spin 3.4s linear infinite;
+  will-change: transform;
+}
+
+.music-track-main {
+  display: grid;
+  gap: 0.24rem;
+  min-width: 0;
+  width: 100%;
+  justify-items: center;
 }
 
 .music-track-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 0.5rem;
+  align-items: baseline;
+  max-width: 100%;
   overflow-wrap: anywhere;
-  color: rgba(255, 255, 240, 0.92);
-  font-size: 1.06rem;
+  color: rgba(255, 255, 240, 0.94);
+  font-size: 0.98rem;
   font-weight: 400;
   line-height: 1.25;
 }
 
-.music-archive-empty {
+.music-track-title-text {
+  min-width: 0;
+}
+
+.music-track-group-badge {
+  display: inline-flex;
+  align-items: center;
+  color: rgba(255, 255, 240, 0.74);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
+.music-track-sub {
+  display: block;
+  max-width: 100%;
+  min-height: 1.4em;
   margin: 0;
-  padding: 2rem 0;
-  color: rgba(255, 255, 240, 0.58);
+  overflow: hidden;
+  color: rgba(255, 255, 240, 0.72);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.03em;
+  text-transform: lowercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.music-track-duration {
+  justify-self: center;
+  color: rgba(255, 255, 240, 0.76);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.music-track-favorite {
+  position: absolute;
+  top: 0.48rem;
+  left: 0.48rem;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(16, 20, 36, 0.88), rgba(4, 6, 14, 0.82));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0.35rem 0.9rem rgba(0, 0, 0, 0.28);
+  color: rgba(255, 255, 240, 0.74);
+  transition:
+    background var(--transition-normal),
+    border-color var(--transition-normal),
+    color var(--transition-normal),
+    transform var(--transition-fast);
+}
+
+.music-track-favorite:hover,
+.music-track-favorite:focus-visible,
+.music-track-favorite.is-favorite {
+  border-color: rgba(165, 180, 252, 0.48);
+  background: linear-gradient(145deg, rgba(36, 44, 78, 0.9), rgba(14, 18, 36, 0.88));
+  color: var(--color-indigo-lighter);
+}
+
+.music-track-favorite:focus-visible {
+  outline: 2px solid rgba(199, 210, 254, 0.92);
+  outline-offset: 2px;
+}
+
+.music-track-favorite:active {
+  transform: scale(0.95);
 }
 
 .music-track-group {
   position: relative;
   margin: 0;
-  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 240, 0.07);
+  border-radius: 14px;
+  background: rgba(4, 6, 14, 0.66);
   overflow: hidden;
 }
 
-.music-track-group.has-variants.is-expanded {
-  background: rgba(255, 255, 240, 0.025);
-}
-
-.music-track-group.has-variants::before {
-  content: "";
-  position: absolute;
-  top: 4.1rem;
-  bottom: 0.9rem;
-  left: 3.42rem;
-  width: 1px;
-  background: linear-gradient(180deg, rgba(255, 255, 240, 0.18), rgba(255, 255, 240, 0.03));
-}
-
-.music-track-group.is-collapsed::before {
-  bottom: 1rem;
-  opacity: 0.45;
+.music-track-group.is-expanded {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(10rem, 0.9fr) minmax(0, 3.1fr);
+  align-items: stretch;
+  background: rgba(6, 9, 20, 0.72);
 }
 
 .music-track-group-row {
@@ -870,41 +925,42 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
-}
-
-.music-track-group > .music-archive-track,
-.music-track-group-row > .music-archive-track {
-  width: auto;
   min-width: 0;
-  margin: 0;
 }
 
-/* Group actions live in the reserved rail, centered on the primary row */
+.music-track-group-row > .music-archive-track {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
 .music-track-group-actions {
   position: absolute;
-  top: 2.05rem;
-  right: 0.82rem;
-  transform: translateY(-50%);
+  top: 0.48rem;
+  right: 0.48rem;
+  z-index: 4;
   display: flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.28rem;
   padding: 0;
 }
 
-/* Same control language as the main page's .nav-btn circles */
 .music-group-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  min-width: 2rem;
-  height: 2rem;
-  min-height: 2rem;
+  width: 2.25rem;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  min-height: 2.25rem;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
-  background: transparent;
-  color: rgba(255, 255, 240, 0.72);
+  background: linear-gradient(145deg, rgba(16, 20, 36, 0.88), rgba(4, 6, 14, 0.82));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0.35rem 0.9rem rgba(0, 0, 0, 0.28);
+  color: rgba(255, 255, 240, 0.78);
   transition:
     transform var(--transition-fast),
     background var(--transition-normal),
@@ -950,14 +1006,13 @@
 
 .music-group-action:hover,
 .music-group-action:focus-visible {
-  border-color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.38);
+  background: linear-gradient(145deg, rgba(36, 44, 78, 0.9), rgba(14, 18, 36, 0.88));
   color: var(--color-ivory);
-  outline: 0;
 }
 
 .music-group-action:focus-visible {
-  outline: 1px solid rgba(255, 255, 240, 0.55);
+  outline: 2px solid rgba(199, 210, 254, 0.92);
   outline-offset: 2px;
 }
 
@@ -965,306 +1020,156 @@
   transform: scale(0.95);
 }
 
-.music-track-title {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.55rem;
-  align-items: baseline;
-}
-
-.music-track-title-text {
-  min-width: 0;
-}
-
-.music-track-group-badge {
-  display: inline-flex;
-  align-items: center;
-  color: rgba(255, 255, 240, 0.45);
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.03em;
-  line-height: 1;
-}
-
 .music-track-variants {
   position: relative;
   display: grid;
-  /* Left padding lines variant titles up with primary titles; right padding
-     keeps variant stars and durations in the same columns as top-level rows */
-  padding: 0 6rem 0.58rem 4.07rem;
+  gap: 0.42rem;
+  padding: 0.55rem 0.65rem 0.7rem;
+  border-top: 1px solid rgba(255, 255, 240, 0.08);
 }
 
 .music-track-group.is-collapsed .music-track-variants {
   display: none;
 }
 
+.music-track-group.is-expanded .music-track-variants {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  align-content: center;
+  border-top: 0;
+  border-left: 1px solid rgba(255, 255, 240, 0.08);
+}
+
 .music-archive-track.music-track-variant {
-  grid-template-columns: minmax(0, 1fr) auto 2rem;
-  gap: 0.85rem;
-  min-height: 3.2rem;
-  padding: 0.5rem 0.2rem;
-  border-top: 1px solid rgba(255, 255, 240, 0.055);
-  border-radius: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: rgba(255, 255, 240, 0.035);
+  text-align: left;
+}
+
+.music-archive-track.music-track-variant:hover,
+.music-archive-track.music-track-variant:focus-within {
+  border-color: rgba(255, 255, 240, 0.14);
+  background: rgba(255, 255, 240, 0.065);
+}
+
+.music-archive-track.music-track-variant.is-active {
+  border-color: rgba(165, 180, 252, 0.4);
+  background: rgba(165, 180, 252, 0.08);
+}
+
+.music-track-variant .music-track-play {
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: start;
+  gap: 0.55rem;
+  min-height: 3.5rem;
+  padding: 0.45rem 0.25rem 0.45rem 0.45rem;
+  text-align: left;
+}
+
+.music-track-variant .music-track-record {
+  width: 3rem;
+  margin: 0;
+}
+
+.music-track-variant .music-track-main {
+  justify-items: start;
 }
 
 .music-track-variant .music-track-title {
-  color: rgba(255, 255, 240, 0.72);
+  justify-content: flex-start;
+  color: rgba(255, 255, 240, 0.88);
   font-size: 0.94rem;
 }
 
 .music-track-variant .music-track-sub {
-  color: rgba(255, 255, 240, 0.34);
+  min-height: 0;
+  color: rgba(255, 255, 240, 0.7);
 }
 
 .music-track-variant .music-track-duration {
-  color: rgba(255, 255, 240, 0.45);
+  justify-self: end;
+  color: rgba(255, 255, 240, 0.74);
 }
 
-@media (max-width: 760px) {
-  .music-archive-shell {
-    padding-top: max(1rem, env(safe-area-inset-top));
-    padding-right: max(0.75rem, env(safe-area-inset-right));
-    padding-bottom: calc(2rem + env(safe-area-inset-bottom));
-    padding-left: max(0.75rem, env(safe-area-inset-left));
-  }
+.music-track-variant .music-track-favorite {
+  position: static;
+  margin-right: 0.35rem;
+  flex: none;
+}
 
-  .music-archive-header,
-  .music-archive-toolbar {
-    grid-template-columns: 1fr;
-  }
+.music-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  margin: 1.2rem 0 0;
+}
 
-  .music-archive-header {
-    gap: 0.75rem;
-    padding-bottom: 0.9rem;
-  }
+.music-pagination[hidden] {
+  display: none;
+}
 
-  .music-archive-back {
-    font-size: 1.2rem;
-  }
+.music-page-button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.035));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 0.45rem 1.2rem rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  color: rgba(255, 255, 240, 0.86);
+  transition:
+    background var(--transition-normal),
+    border-color var(--transition-normal),
+    color var(--transition-normal),
+    transform var(--transition-fast);
+}
 
-  .music-archive-header p {
-    max-width: 18rem;
-    font-size: 0.9rem;
-  }
+.music-page-button:hover:not(:disabled),
+.music-page-button:focus-visible {
+  border-color: rgba(255, 255, 255, 0.38);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.2), rgba(165, 180, 252, 0.1));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 0.65rem 1.5rem rgba(0, 0, 0, 0.3);
+  color: var(--color-ivory);
+}
 
-  .music-archive-toolbar {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    gap: 0.55rem;
-    margin: 0.3rem -0.75rem 0.6rem;
-    padding: 0.6rem 0.75rem 0.7rem;
-    background: rgba(4, 6, 14, 0.9);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-  }
+.music-page-button:focus-visible {
+  outline: 2px solid rgba(199, 210, 254, 0.92);
+  outline-offset: 3px;
+}
 
-  .music-search {
-    min-height: 1.6rem;
-    /* 16px keeps iOS from zooming the field on focus */
-    font-size: 1rem;
-  }
+.music-page-button:disabled {
+  cursor: default;
+  opacity: 0.32;
+}
 
-  .music-sort {
-    min-height: 2.4rem;
-  }
+.music-page-status {
+  min-width: 7rem;
+  color: rgba(255, 255, 240, 0.74);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
 
-  .music-favorites-filter {
-    justify-content: flex-start;
-    min-height: 2.4rem;
-    padding: 0;
-  }
-
-  .music-count {
-    white-space: normal;
-  }
-
-  .music-upload {
-    justify-self: stretch;
-    width: 100%;
-    max-width: 20rem;
-  }
-
-  .music-upload-button {
-    grid-template-columns: minmax(0, 1fr) auto;
-    min-height: 2.85rem;
-    padding: 0.7rem 0.8rem;
-    border-radius: 6px;
-    background: rgba(255, 255, 240, 0.07);
-  }
-
-  .music-upload-primary {
-    font-size: 0.9rem;
-  }
-
-  .music-upload-secondary {
-    justify-self: end;
-  }
-
-  .music-player {
-    position: static;
-    top: auto;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.62rem 0.7rem;
-    width: 100%;
-    max-width: none;
-    margin: 0.72rem 0 0.72rem;
-    padding: 0.78rem 0.72rem 0.82rem;
-    border-color: rgba(255, 255, 240, 0.11);
-    border-radius: 10px;
-    background: rgba(4, 6, 14, 0.92);
-    box-shadow: 0 0.9rem 2.4rem rgba(0, 0, 0, 0.42);
-  }
-
-  .music-player-controls {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: end;
-  }
-
-  .music-player-toggle {
-    width: 2.55rem;
-    min-width: 2.55rem;
-    height: 2.55rem;
-    min-height: 2.55rem;
-  }
-
-  .music-player-shuffle {
-    width: 2.55rem;
-    min-width: 2.55rem;
-    height: 2.55rem;
-    min-height: 2.55rem;
-  }
-
-  .music-player-now {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .music-player-now h2 {
-    font-size: 0.98rem;
-  }
-
-  .music-player-timeline {
-    grid-column: 1 / -1;
-    grid-template-columns: 2.35rem minmax(0, 1fr) 2.35rem;
-    gap: 0.52rem;
-  }
-
-  .music-player-progress {
-    height: 1.7rem;
-  }
-
-  .music-player-progress::-webkit-slider-thumb {
-    width: 0.85rem;
-    height: 0.85rem;
-    margin-top: calc(1.5px - 0.425rem);
-  }
-
-  .music-player-progress::-moz-range-thumb {
-    width: 0.8rem;
-    height: 0.8rem;
-  }
-
-  .music-count,
-  .music-upload-status {
-    justify-self: start;
-    text-align: left;
-  }
-
-  .music-upload-status {
-    margin: 0;
-    white-space: normal;
-  }
-
+@media (max-width: 980px) {
   .music-archive-list {
-    margin-top: 0.25rem;
-  }
-
-  .music-visualizer {
-    margin: 0.2rem 0 0.9rem;
-  }
-
-  .music-visualizer-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 0.28rem;
-  }
-
-  .music-visualizer-tile {
-    min-height: 5.6rem;
-    border-radius: 4px;
-  }
-
-  .music-visualizer-spectrogram {
-    grid-column: 1 / -1;
-    min-height: 3.25rem;
-  }
-
-  .music-archive-track {
-    grid-template-columns: 2rem minmax(0, 1fr) auto 2rem;
-    gap: 0.55rem;
-    min-height: 3.9rem;
-    margin: 0;
-    padding: 0.75rem 0;
-    border-radius: 0;
-  }
-
-  .music-track-group {
-    margin: 0;
-    border-radius: 0;
-  }
-
-  .music-track-group.has-variants::before {
-    top: 3.9rem;
-    bottom: 0.7rem;
-    left: 2.3rem;
-  }
-
-  .music-track-group-actions {
-    top: 1.95rem;
-    right: 0;
-    gap: 0.28rem;
-  }
-
-  .music-group-action {
-    width: 2rem;
-    min-width: 2rem;
-    height: 2rem;
-    min-height: 2rem;
-  }
-
-  .music-archive-list > .music-archive-track,
-  .music-track-group-row > .music-archive-track {
-    padding-right: 4.9rem;
-  }
-
-  .music-track-group-badge {
-    font-size: 0.6rem;
-  }
-
-  .music-track-variants {
-    padding: 0 4.7rem 0.5rem 2.35rem;
-  }
-
-  .music-archive-track.music-track-variant {
-    gap: 0.55rem;
-    min-height: 3.1rem;
-    padding: 0.5rem 0.2rem;
-  }
-
-  .music-archive-track:hover,
-  .music-archive-track:focus-visible,
-  .music-archive-track.is-active {
-    background: transparent;
-  }
-
-  .music-track-title {
-    font-size: 1rem;
-    line-height: 1.2;
-  }
-
-  .music-track-sub {
-    font-size: 0.62rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -1304,6 +1209,241 @@
   }
 }
 
+@media (max-width: 760px) {
+  .music-archive-shell {
+    padding-top: max(1rem, env(safe-area-inset-top));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+    padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+  }
+
+  .music-archive-header,
+  .music-archive-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .music-archive-header {
+    gap: 0.75rem;
+    padding-bottom: 0.85rem;
+  }
+
+  .music-archive-back {
+    justify-content: flex-start;
+    font-size: 1.25rem;
+  }
+
+  .music-archive-header p {
+    max-width: 22rem;
+    font-size: 0.9rem;
+  }
+
+  .music-archive-toolbar {
+    position: static;
+    top: auto;
+    z-index: auto;
+    gap: 0.55rem;
+    margin: 0.35rem 0 0.6rem;
+    padding: 0;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .music-search {
+    min-height: 1.6rem;
+    /* 16px keeps iOS from zooming the field on focus */
+    font-size: 1rem;
+  }
+
+  .music-sort {
+    min-height: 2.4rem;
+  }
+
+  .music-favorites-filter {
+    justify-content: flex-start;
+    min-height: 2.4rem;
+    padding: 0;
+  }
+
+  .music-count {
+    justify-self: start;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .music-upload {
+    justify-self: stretch;
+    width: 100%;
+    max-width: 20rem;
+  }
+
+  .music-upload-button {
+    min-height: 2.85rem;
+    padding: 0.7rem 0.8rem;
+  }
+
+  .music-upload-primary {
+    font-size: 0.9rem;
+  }
+
+  .music-upload-status {
+    justify-self: start;
+    margin: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .music-player {
+    position: static;
+    top: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.68rem;
+    width: 100%;
+    max-width: none;
+    margin: 0.65rem 0 0.72rem;
+    padding: 0.82rem 0.78rem 0.84rem;
+    border-color: rgba(255, 255, 240, 0.12);
+    border-radius: 10px;
+    background: rgba(4, 6, 14, 0.92);
+    box-shadow: 0 0.9rem 2.4rem rgba(0, 0, 0, 0.42);
+  }
+
+  .music-player-now {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    text-align: center;
+  }
+
+  .music-player-now h2 {
+    font-size: 0.98rem;
+  }
+
+  .music-player-controls {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .music-player-toggle,
+  .music-player-shuffle {
+    width: 2.55rem;
+    min-width: 2.55rem;
+    height: 2.55rem;
+    min-height: 2.55rem;
+  }
+
+  .music-player-timeline {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    grid-template-columns: 2.45rem minmax(0, 1fr) 2.45rem;
+    gap: 0.52rem;
+  }
+
+  .music-player-progress {
+    height: 1.7rem;
+  }
+
+  .music-player-progress::-webkit-slider-thumb {
+    width: 0.85rem;
+    height: 0.85rem;
+    margin-top: calc(1.5px - 0.425rem);
+  }
+
+  .music-player-progress::-moz-range-thumb {
+    width: 0.8rem;
+    height: 0.8rem;
+  }
+
+  .music-visualizer {
+    margin: 0.2rem 0 0.85rem;
+  }
+
+  .music-visualizer-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.28rem;
+  }
+
+  .music-visualizer-tile {
+    min-height: 5.6rem;
+    border-radius: 4px;
+  }
+
+  .music-visualizer-spectrogram {
+    grid-column: 1 / -1;
+    min-height: 3.25rem;
+  }
+
+  .music-archive-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin-top: 0.65rem;
+    scroll-margin-top: 1rem;
+  }
+
+  .music-archive-track {
+    border-radius: 12px;
+    background: rgba(4, 6, 14, 0.68);
+  }
+
+  .music-track-play {
+    gap: 0.48rem;
+    padding: 0.65rem;
+  }
+
+  .music-track-favorite,
+  .music-group-action {
+    width: 2.35rem;
+    min-width: 2.35rem;
+    height: 2.35rem;
+    min-height: 2.35rem;
+  }
+
+  .music-track-favorite {
+    top: 0.42rem;
+    left: 0.42rem;
+  }
+
+  .music-track-group-actions {
+    top: 0.42rem;
+    right: 0.42rem;
+    gap: 0.25rem;
+  }
+
+  .music-track-group {
+    border-radius: 12px;
+  }
+
+  .music-track-group.is-expanded {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .music-track-group.is-expanded .music-track-variants {
+    grid-template-columns: minmax(0, 1fr);
+    border-top: 1px solid rgba(255, 255, 240, 0.08);
+    border-left: 0;
+  }
+
+  .music-track-title {
+    font-size: 0.92rem;
+    line-height: 1.22;
+  }
+
+  .music-track-sub {
+    font-size: 0.6875rem;
+  }
+
+  .music-track-variant .music-track-play {
+    grid-template-columns: 2.7rem minmax(0, 1fr) auto;
+    min-height: 3.1rem;
+  }
+
+  .music-track-variant .music-track-record {
+    width: 2.7rem;
+  }
+}
+
 @media (max-width: 390px) {
   .music-archive-shell {
     padding-right: max(0.65rem, env(safe-area-inset-right));
@@ -1319,361 +1459,17 @@
   }
 
   .music-player {
-    right: max(0.65rem, env(safe-area-inset-right));
-    bottom: max(0.55rem, env(safe-area-inset-bottom));
-    left: max(0.65rem, env(safe-area-inset-left));
-    padding: 0.72rem 0.66rem 0.76rem;
-  }
-}
-
-/* Artwork records: the archive is intentionally paged so only a small,
-   legible shelf of tracks is mounted at once. */
-@keyframes music-vinyl-spin {
-  to { transform: rotate(1turn); }
-}
-
-.music-archive-list {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.85rem;
-  align-items: start;
-  margin-top: 1rem;
-}
-
-.music-archive-list > * + *::after,
-.music-track-group.has-variants::before {
-  display: none;
-}
-
-.music-archive-list > .music-track-group,
-.music-archive-list > .music-archive-track {
-  content-visibility: visible;
-  contain: none;
-}
-
-.music-archive-track {
-  position: relative;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 0.58rem;
-  min-height: 0;
-  padding: 0.78rem;
-  border: 0;
-  border-radius: 14px;
-  background: rgba(4, 6, 14, 0.54);
-  text-align: center;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-.music-archive-list > .music-archive-track,
-.music-track-group-row > .music-archive-track {
-  padding-right: 0.78rem;
-}
-
-.music-track-record {
-  position: relative;
-  display: block;
-  width: min(100%, 10rem);
-  aspect-ratio: 1;
-  overflow: hidden;
-  margin: 0 auto;
-  border-radius: 50%;
-  background:
-    repeating-radial-gradient(circle, transparent 0 3px, rgba(255, 255, 255, 0.055) 4px, transparent 5px),
-    radial-gradient(circle at 36% 30%, #30313a 0, #12131a 42%, #030408 74%);
-  box-shadow: 0 0.8rem 1.8rem rgba(0, 0, 0, 0.34);
-  transform: rotate(0deg);
-  will-change: transform;
-}
-
-.music-track-record::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-  background: linear-gradient(132deg, rgba(255, 255, 255, 0.18), transparent 25%, transparent 68%, rgba(165, 180, 252, 0.12));
-  pointer-events: none;
-}
-
-.music-track-record img {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.music-track-record-label {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  width: 17%;
-  aspect-ratio: 1;
-  border: 1px solid rgba(255, 255, 240, 0.28);
-  border-radius: 50%;
-  background: rgba(3, 4, 8, 0.92);
-  color: rgba(255, 255, 240, 0.8);
-  font-family: var(--font-mono);
-  font-size: clamp(0.46rem, 0.8vw, 0.62rem);
-  transform: translate(-50%, -50%);
-}
-
-.music-archive-track.is-playing .music-track-record {
-  animation: music-vinyl-spin 3.4s linear infinite;
-}
-
-.music-track-main {
-  justify-items: center;
-}
-
-.music-track-title {
-  justify-content: center;
-  font-size: 0.98rem;
-}
-
-.music-track-sub {
-  min-height: 1.9em;
-  font-size: 0.61rem;
-}
-
-.music-track-duration {
-  justify-self: center;
-}
-
-.music-track-favorite {
-  position: absolute;
-  top: 0.62rem;
-  left: 0.62rem;
-  z-index: 4;
-  background: rgba(3, 4, 8, 0.58);
-  backdrop-filter: blur(8px);
-}
-
-.music-track-group {
-  border: 0;
-  border-radius: 14px;
-  background: rgba(4, 6, 14, 0.54);
-  overflow: hidden;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-.music-track-group.is-expanded {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: minmax(10rem, 0.9fr) minmax(0, 3.1fr);
-  align-items: stretch;
-}
-
-.music-track-group.is-expanded .music-track-group-row {
-  min-width: 0;
-}
-
-.music-track-group.is-expanded .music-track-variants {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  align-content: center;
-  border-top: 0;
-  border-left: 1px solid rgba(255, 255, 240, 0.07);
-}
-
-.music-track-group-row > .music-archive-track {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  backdrop-filter: none;
-}
-
-.music-track-group-actions {
-  top: 0.62rem;
-  right: 0.62rem;
-  z-index: 4;
-  transform: none;
-}
-
-.music-track-variants {
-  gap: 0.42rem;
-  padding: 0.55rem 0.65rem 0.7rem;
-  border-top: 1px solid rgba(255, 255, 240, 0.07);
-}
-
-.music-archive-track.music-track-variant {
-  grid-template-columns: 3rem minmax(0, 1fr) auto 2rem;
-  gap: 0.55rem;
-  min-height: 3.5rem;
-  padding: 0.45rem;
-  border: 0;
-  border-radius: 9px;
-  background: rgba(255, 255, 240, 0.025);
-  text-align: left;
-}
-
-.music-track-variant .music-track-record {
-  width: 3rem;
-  grid-row: 1;
-}
-
-.music-track-variant .music-track-main {
-  justify-items: start;
-}
-
-.music-track-variant .music-track-title {
-  justify-content: flex-start;
-}
-
-.music-track-variant .music-track-sub {
-  min-height: 0;
-}
-
-.music-track-variant .music-track-favorite {
-  position: static;
-}
-
-.music-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.8rem;
-  margin: 1.2rem 0 0;
-}
-
-.music-pagination[hidden] {
-  display: none;
-}
-
-.music-page-button {
-  display: grid;
-  place-items: center;
-  width: 2.35rem;
-  height: 2.35rem;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 240, 0.18);
-  border-radius: 50%;
-  background: rgba(4, 6, 14, 0.56);
-  color: rgba(255, 255, 240, 0.8);
-}
-
-.music-page-button:hover:not(:disabled),
-.music-page-button:focus-visible {
-  border-color: rgba(165, 180, 252, 0.55);
-  background: rgba(165, 180, 252, 0.12);
-  outline: 0;
-}
-
-.music-page-button:disabled {
-  opacity: 0.28;
-}
-
-.music-player-toggle,
-.music-player-shuffle,
-.music-track-favorite,
-.music-group-action,
-.music-page-button,
-.music-upload-button {
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.035));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 0.45rem 1.2rem rgba(0, 0, 0, 0.24);
-  backdrop-filter: blur(16px) saturate(145%);
-  -webkit-backdrop-filter: blur(16px) saturate(145%);
-}
-
-.music-player-toggle:not(:disabled):hover,
-.music-player-toggle:not(:disabled):focus-visible,
-.music-player-shuffle:not(:disabled):hover,
-.music-player-shuffle:not(:disabled):focus-visible,
-.music-track-favorite:hover,
-.music-track-favorite:focus-visible,
-.music-group-action:hover,
-.music-group-action:focus-visible,
-.music-page-button:hover:not(:disabled),
-.music-page-button:focus-visible,
-.music-upload-button:hover,
-.music-upload-button:focus-visible {
-  border-color: rgba(255, 255, 255, 0.36);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.2), rgba(165, 180, 252, 0.08));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    0 0.65rem 1.5rem rgba(0, 0, 0, 0.3);
-}
-
-.music-page-status {
-  min-width: 7rem;
-  color: rgba(255, 255, 240, 0.52);
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.04em;
-  text-align: center;
-}
-
-@media (max-width: 980px) {
-  .music-archive-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 760px) {
-  .music-archive-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.65rem;
-    margin-top: 0.65rem;
-  }
-
-  .music-archive-track {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.48rem;
-    min-height: 0;
-    padding: 0.65rem;
-    border-radius: 12px;
-    background: rgba(4, 6, 14, 0.58);
-  }
-
-  .music-archive-list > .music-archive-track,
-  .music-track-group-row > .music-archive-track {
-    padding-right: 0.65rem;
-  }
-
-  .music-track-group {
-    border-radius: 12px;
-  }
-
-  .music-track-group.is-expanded {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .music-track-group.is-expanded .music-track-variants {
-    grid-template-columns: minmax(0, 1fr);
-    border-top: 1px solid rgba(255, 255, 240, 0.07);
-    border-left: 0;
-  }
-
-  .music-track-title {
-    font-size: 0.9rem;
-  }
-
-  .music-track-sub {
-    font-size: 0.56rem;
-  }
-
-  .music-archive-track.music-track-variant {
-    grid-template-columns: 2.7rem minmax(0, 1fr) auto 2rem;
-    min-height: 3.1rem;
-  }
-
-  .music-track-variant .music-track-record {
-    width: 2.7rem;
+    padding: 0.76rem 0.68rem 0.78rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .music-archive-track.is-playing .music-track-record {
     animation: none;
+    will-change: auto;
+  }
+
+  .music-player-toggle.is-buffering::after {
+    animation-duration: 1.6s;
   }
 }

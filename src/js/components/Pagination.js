@@ -4,8 +4,8 @@
  */
 export class Pagination {
   constructor(options) {
-    this.data = options.data;
-    this.itemsPerPage = options.itemsPerPage || 3;
+    this.data = Array.isArray(options.data) ? options.data : [];
+    this.itemsPerPage = Math.max(1, options.itemsPerPage || 3);
     this.currentPage = 1;
     this.container = options.container;
     this.renderItem = options.renderItem;
@@ -18,7 +18,7 @@ export class Pagination {
   }
 
   get totalPages() {
-    return Math.ceil(this.data.length / this.itemsPerPage);
+    return Math.max(1, Math.ceil(this.data.length / this.itemsPerPage));
   }
 
   get pageData() {
@@ -72,19 +72,21 @@ export class Pagination {
   }
 
   updateControls() {
+    const isEmpty = this.data.length === 0;
+    const totalPages = this.totalPages;
     if (this.pageInfo) {
-      this.pageInfo.textContent = `${this.currentPage} / ${this.totalPages}`;
+      this.pageInfo.textContent = `${this.currentPage} / ${totalPages}`;
     }
     if (this.prevBtn) {
-      this.prevBtn.disabled = this.currentPage === 1;
+      this.prevBtn.disabled = isEmpty || totalPages <= 1 || this.currentPage <= 1;
     }
     if (this.nextBtn) {
-      this.nextBtn.disabled = this.currentPage === this.totalPages;
+      this.nextBtn.disabled = isEmpty || totalPages <= 1 || this.currentPage >= totalPages;
     }
   }
 
   setData(newData) {
-    this.data = newData;
+    this.data = Array.isArray(newData) ? newData : [];
     this.currentPage = 1;
     this.render();
   }

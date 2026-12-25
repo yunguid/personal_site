@@ -154,13 +154,12 @@ page's lower SEO score is intentional while it remains `noindex`.
   removes the duplicate fallback media request and eliminates analyzer drift.
 - Cache canvas contexts and dimensions, avoid per-frame layout reads, run at
   30fps while live and 12.5fps while idle, and suspend when hidden or offscreen.
-- Track startup rework (2026-08-13): WAV tracks previously downloaded in full
-  before playback (size-proportional startup: ~1 minute for 14MB at 2Mbps).
-  Playback now starts via native range streaming with the full file filled into
-  the Cache API in the background (stall rescue swaps to the blob in place).
-  Measured cold-start to playable for a 14MB WAV: 1174ms -> 56ms at 78Mbps;
-  startup is now roughly constant in file size. The first five visible tracks
-  pre-fill at idle after load, and hover/next-track prefetch now includes WAV.
+- Track startup rework (2026-08-13, superseded by the 2026-08-17 Audio
+  Streaming Model above): an earlier pass streamed WAV tracks via native range
+  requests with background Cache API fill and stall rescue (measuring
+  1174ms -> 56ms cold start for a 14MB WAV at 78Mbps). The 2026-08-17 model
+  replaced range-streamed WAV playback with full download-to-blob playback so
+  WAV tracks cannot stutter.
 - Rebuilt the rightmost spectrum with logarithmic 28Hz-18kHz sampling, fast
   attack/slow release, an 84-cell damped physical envelope, and the warm Vangelis
   palette. One reusable gradient replaces per-bar gradients.
@@ -195,6 +194,21 @@ page's lower SEO score is intentional while it remains `noindex`.
   candidate. The initial mobile payload fell by 71.5% and CLS reached zero.
 - Replaced clickable divs with buttons and added dialog, keyboard, and landmark
   semantics.
+
+### Recent changes (2026-12-25)
+
+- Converted the six YNG Music fallback artwork placeholders in
+  `public/assets/img/music/` from 1254x1254 PNGs (~14.9 MB total) to 400x400
+  WebP files (~150-220 KB total) with explicit image dimensions.
+- Fixed the homepage staged WebGL shader compile call in `src/main.js` so
+  `requestAnimationFrame` no longer passes a timestamp as `syncCompile=true`.
+- Switched homepage audio player waveform bars from layout-triggering `height`
+  keyframes to GPU-composited `transform: scaleY(...)` animation and disabled
+  the pulse under `prefers-reduced-motion: reduce`.
+- Upgraded `./scripts/verify.sh` into a styled offline verification harness that
+  mocks `@aws-sdk/client-s3` without `node_modules/`, loads real stylesheets in
+  headless Chrome, and checks desktop and 390x844 mobile layouts for zero
+  horizontal overflow.
 
 ## Next-Stage Work
 

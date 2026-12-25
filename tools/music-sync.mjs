@@ -70,6 +70,10 @@ function formatDuration(seconds) {
   return `${minutes}:${secs}`;
 }
 
+function publicUrlForKey(key) {
+  return `${PUBLIC_BASE_URL}/${String(key).split('/').map(encodeURIComponent).join('/')}`;
+}
+
 async function run(cmd, args, options = {}) {
   const { stdout, stderr } = await execFileAsync(cmd, args, {
     maxBuffer: 1024 * 1024 * 20,
@@ -158,7 +162,7 @@ async function trackFromPath(filePath, sourceRoot = dirname(filePath)) {
     sha256: hash,
     s3Bucket: BUCKET,
     s3Key: key,
-    url: `${PUBLIC_BASE_URL}/${encodeURI(key).replace(/%2F/g, '/')}`,
+    url: publicUrlForKey(key),
   };
 }
 
@@ -542,6 +546,8 @@ async function verifySourceCommand() {
 async function syncCommand() {
   await mkdir(TMP_DIR, { recursive: true });
   const deleteAfterVerify = flags.has('--delete-after-verify');
+  const confirmDelete = flags.has('--confirm-delete');
+  const willDeleteLocalSources = deleteAfterVerify && confirmDelete;
   const skipCatalog = flags.has('--no-catalog');
   const mergeCatalog = flags.has('--merge-catalog');
   const scannedTracks = await scanFiles();
@@ -590,6 +596,8 @@ async function syncCommand() {
   await writeFile(reportPath, `${JSON.stringify({
     generatedAt: new Date().toISOString(),
     deleteAfterVerify,
+    confirmDelete,
+    deletedLocalSources: willDeleteLocalSources,
     skipCatalog,
     mergeCatalog,
     sourceRoots: SOURCE_DIRS,
@@ -603,7 +611,9 @@ async function syncCommand() {
     tracks: verified,
   }, null, 2)}\n`);
 
-  if (deleteAfterVerify) {
+  if (deleteAfterVerify && !confirmDelete) {
+    console.warn('Warning: --delete-after-verify requires --confirm-delete to remove local source files. Skipping deletion.');
+  } else if (willDeleteLocalSources) {
     await run('npm', ['run', 'build'], { cwd: ROOT });
     for (const track of verified) {
       if (track.verified && existsSync(track.sourcePath)) {
@@ -619,7 +629,7 @@ async function syncCommand() {
   }
   console.log(`Wrote ${reportPath}`);
   if (catalog) console.log(`Catalog tracks: ${catalog.trackCount}`);
-  if (deleteAfterVerify) console.log('Deleted verified local source files.');
+  if (willDeleteLocalSources) console.log('Deleted verified local source files.');
 }
 
 if (command === 'setup-bucket') {

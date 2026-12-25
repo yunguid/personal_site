@@ -1,4 +1,5 @@
 import {
+  readCatalog,
   readFavorites,
   readJsonBody,
   requireFavoriteKey,
@@ -7,7 +8,17 @@ import {
   writeFavorites,
 } from './_music-shared.mjs';
 
+const ALLOW_METHODS = 'GET, POST, PUT, OPTIONS';
+
 export default async function handler(request, response) {
+  response.setHeader('X-Robots-Tag', 'noindex, nofollow');
+
+  if (request.method === 'OPTIONS') {
+    response.setHeader('Allow', ALLOW_METHODS);
+    response.statusCode = 204;
+    return response.end();
+  }
+
   if (request.method === 'GET') {
     try {
       return sendJson(response, 200, await readFavorites());
@@ -16,8 +27,8 @@ export default async function handler(request, response) {
     }
   }
 
-  if (request.method !== 'POST') {
-    response.setHeader('Allow', 'GET, POST');
+  if (request.method !== 'POST' && request.method !== 'PUT') {
+    response.setHeader('Allow', ALLOW_METHODS);
     return sendJson(response, 405, { error: 'Method not allowed.' });
   }
 
@@ -29,7 +40,12 @@ export default async function handler(request, response) {
     if (!Array.isArray(body.trackIds) || body.trackIds.length > 5000) {
       return sendJson(response, 400, { error: 'Favorite track IDs are invalid.' });
     }
-    return sendJson(response, 200, await writeFavorites(body.trackIds));
+    const catalog = await readCatalog({ allowStaticFallback: false, includeEtag: false });
+    const { etag } = await readFavorites({ includeEtag: true });
+    return sendJson(response, 200, await writeFavorites(body.trackIds, {
+      catalog,
+      expectedEtag: etag,
+    }));
   } catch (error) {
     return sendError(response, error, 'Favorites could not be saved.');
   }

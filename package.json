@@ -2,10 +2,15 @@
   "name": "luke-young-site",
   "version": "2.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "check": "./scripts/check.sh",
+    "verify": "./scripts/verify.sh",
     "music:inventory": "node tools/music-inventory.mjs",
     "music:ableton-audit": "node tools/ableton-project-audit.mjs",
     "music:ableton-export-plan": "node tools/ableton-export-plan.mjs",

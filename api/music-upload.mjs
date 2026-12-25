@@ -2,6 +2,7 @@ import {
   buildTrack,
   createUpload,
   mergeTrack,
+  publicCatalog,
   readCatalog,
   readJsonBody,
   requireUploadKey,
@@ -13,6 +14,8 @@ import {
 } from './_music-shared.mjs';
 
 export default async function handler(request, response) {
+  response.setHeader('X-Robots-Tag', 'noindex, nofollow');
+
   if (request.method === 'OPTIONS') {
     response.setHeader('Allow', 'POST, OPTIONS');
     response.statusCode = 204;
@@ -35,15 +38,15 @@ export default async function handler(request, response) {
     const track = buildTrack(body);
 
     if (body.action === 'sign') {
-      const upload = await createUpload(track, body.contentType || 'audio/mpeg');
+      const upload = await createUpload(track, body.contentType);
       return sendJson(response, 200, { ...upload, track });
     }
 
     if (body.action === 'complete') {
       await verifyUploadedTrack(track);
-      const catalog = await readCatalog();
-      const updated = await writeCatalog(mergeTrack(catalog, track));
-      return sendJson(response, 200, { track, catalog: updated });
+      const { catalog, etag } = await readCatalog({ allowStaticFallback: false, includeEtag: true });
+      const updated = await writeCatalog(mergeTrack(catalog, track), { expectedEtag: etag });
+      return sendJson(response, 200, { track, catalog: publicCatalog(updated) });
     }
 
     return sendJson(response, 400, { error: 'Unknown upload action.' });

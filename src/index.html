@@ -4,34 +4,71 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Luke Young</title>
+    <meta name="description" content="Luke Young: NYC-based Computer Science engineer specializing in AI, creative technology, audio systems, and media workflows.">
     <link rel="canonical" href="https://yng.sh/">
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#111827" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#00000d">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
     <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Luke Young">
     <meta property="og:title" content="Luke Young">
+    <meta property="og:description" content="Luke Young: NYC-based Computer Science engineer specializing in AI, creative technology, audio systems, and media workflows.">
     <meta property="og:url" content="https://yng.sh/">
     <meta property="og:image" content="https://yng.sh/assets/img/headshot2.jpeg">
+    <meta property="og:image:alt" content="Portrait of Luke Young">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Luke Young">
+    <meta name="twitter:description" content="Luke Young: NYC-based Computer Science engineer specializing in AI, creative technology, audio systems, and media workflows.">
+    <meta name="twitter:image" content="https://yng.sh/assets/img/headshot2.jpeg">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Person",
+          "@id": "https://yng.sh/#person",
+          "name": "Luke Young",
+          "url": "https://yng.sh/",
+          "image": "https://yng.sh/assets/img/headshot2.jpeg",
+          "jobTitle": "Computer Science Engineer",
+          "sameAs": [
+            "https://github.com/yunguid",
+            "https://vangelis.yng.sh/"
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://yng.sh/#website",
+          "url": "https://yng.sh/",
+          "name": "Luke Young",
+          "description": "Luke Young: NYC-based Computer Science engineer specializing in AI, creative technology, audio systems, and media workflows.",
+          "author": {
+            "@id": "https://yng.sh/#person"
+          }
+        }
+      ]
+    }
+    </script>
 </head>
 <body>
-    <canvas id="glcanvas"></canvas>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <canvas id="glcanvas" aria-hidden="true"></canvas>
 
     <div class="spacer">
-        <div class="scroll-arrow">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" class="scroll-arrow" aria-label="Scroll to content">
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M7 13l5 5 5-5M7 6l5 5 5-5"/>
             </svg>
-        </div>
+        </button>
     </div>
 
-    <div class="content-container">
+    <main id="main-content" class="content-container">
         <div class="black-card">
             <!-- Header -->
             <header class="site-header">
                 <h1>Luke Young</h1>
-                <nav class="header-links">
+                <nav class="header-links" aria-label="Primary links">
                     <a href="mailto:luke@yng.sh">Email</a>
                     <a href="https://github.com/yunguid" target="_blank" rel="noopener noreferrer">GitHub</a>
                     <a href="https://vangelis.yng.sh/" target="_blank" rel="noopener noreferrer">Synth</a>
@@ -44,7 +81,7 @@
                 <div class="about-content">
                     <p>NYC-based Computer Science student at Georgetown University, specializing in AI and creative technology. I have built GPU-accelerated transcription systems, AI video tools, and media workflows for production teams.</p>
                     <p>Previously created AI-powered financial analytics tools at <a href="https://quikirr.com/" target="_blank" rel="noopener noreferrer" class="link">Quikirr</a>.</p>
-                    <p>Outside of work, I play piano, produce music, lift, and spend time outdoors. During the summer after my junior year, I took a trip to the Bob Marshall Wilderness in Montana. Photos are <a href="montana_gallery.html" class="link">here</a>.</p>
+                    <p>Outside of work, I play piano, produce music, lift, and spend time outdoors. During the summer after my junior year, I took a trip to the Bob Marshall Wilderness in Montana. View the <a href="/montana_gallery" class="link">Montana wilderness photos</a>.</p>
                 </div>
             </section>
 
@@ -61,12 +98,12 @@
 
                 <div id="piano-grid" class="music-grid"></div>
                 <div class="pagination-controls">
-                    <button id="piano-prev-btn" class="nav-btn" aria-label="Previous">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                    <button type="button" id="piano-prev-btn" class="nav-btn" aria-label="Previous piano recordings">
+                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
                     </button>
-                    <span id="piano-page-info"></span>
-                    <button id="piano-next-btn" class="nav-btn" aria-label="Next">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                    <span id="piano-page-info" aria-live="polite"></span>
+                    <button type="button" id="piano-next-btn" class="nav-btn" aria-label="Next piano recordings">
+                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
                     </button>
                 </div>
 
@@ -74,12 +111,12 @@
                     <h3>Productions</h3>
                     <div id="production-list" class="production-grid"></div>
                     <div class="pagination-controls">
-                        <button id="prod-prev-btn" class="nav-btn" aria-label="Previous">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                        <button type="button" id="prod-prev-btn" class="nav-btn" aria-label="Previous productions">
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
                         </button>
-                        <span id="prod-page-info"></span>
-                        <button id="prod-next-btn" class="nav-btn" aria-label="Next">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                        <span id="prod-page-info" aria-live="polite"></span>
+                        <button type="button" id="prod-next-btn" class="nav-btn" aria-label="Next productions">
+                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
                         </button>
                     </div>
                 </div>
@@ -90,21 +127,21 @@
                 <h2 class="section-title">Books</h2>
                 <div id="books-grid" class="book-grid"></div>
                 <div class="pagination-controls">
-                    <button id="prev-btn" class="nav-btn" aria-label="Previous">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                    <button type="button" id="prev-btn" class="nav-btn" aria-label="Previous books">
+                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
                     </button>
-                    <span id="page-info"></span>
-                    <button id="next-btn" class="nav-btn" aria-label="Next">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                    <span id="page-info" aria-live="polite"></span>
+                    <button type="button" id="next-btn" class="nav-btn" aria-label="Next books">
+                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
                     </button>
                 </div>
             </section>
 
             <footer class="site-footer">
-                &copy; 2025 Luke Young
+                &copy; 2026 Luke Young
             </footer>
         </div>
-    </div>
+    </main>
 
     <script type="module" src="/main.js"></script>
 

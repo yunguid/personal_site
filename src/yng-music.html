@@ -11,7 +11,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body class="music-archive-page">
-    <canvas id="glcanvas"></canvas>
+    <canvas id="glcanvas" aria-hidden="true"></canvas>
     <main class="music-archive-shell">
         <header class="music-archive-header">
             <a class="music-archive-back" href="/" aria-label="Back to main site">
@@ -54,12 +54,12 @@
                 </svg>
                 <span>Favorites</span>
             </button>
-            <div id="music-count" class="music-count"></div>
+            <div id="music-count" class="music-count" aria-live="polite"></div>
         </section>
 
         <section class="music-player" aria-label="Music player">
             <div class="music-player-controls">
-                <button id="music-player-previous" class="music-player-shuffle music-player-transport" type="button" aria-label="Restart track; press twice for previous track" title="Restart track; press twice for previous track" disabled>
+                <button id="music-player-previous" class="music-player-shuffle music-player-transport" type="button" aria-label="Previous track" title="Previous track" disabled>
                     <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
                         <path d="M6 5v14"></path>
                         <path d="m18 6-8 6 8 6z"></path>
@@ -106,7 +106,7 @@
             </div>
             <div class="music-player-timeline">
                 <span id="music-player-current">0:00</span>
-                <input id="music-player-progress" class="music-player-progress" type="range" min="0" max="1000" value="0" disabled aria-label="Seek">
+                <input id="music-player-progress" class="music-player-progress" type="range" min="0" max="1000" value="0" disabled aria-label="Seek" aria-valuetext="0:00 of 0:00">
                 <span id="music-player-duration">0:00</span>
             </div>
         </section>
@@ -114,18 +114,18 @@
         <section id="music-visualizer" class="music-visualizer" aria-label="Audio visualizer">
             <div class="music-visualizer-grid">
                 <div class="music-visualizer-tile music-visualizer-spectrogram">
-                    <canvas id="music-spectrogram-canvas" class="music-visualizer-canvas"></canvas>
+                    <canvas id="music-spectrogram-canvas" class="music-visualizer-canvas" aria-hidden="true"></canvas>
                 </div>
                 <div class="music-visualizer-tile music-visualizer-scope">
-                    <canvas id="music-scope-canvas" class="music-visualizer-canvas"></canvas>
+                    <canvas id="music-scope-canvas" class="music-visualizer-canvas" aria-hidden="true"></canvas>
                 </div>
                 <div class="music-visualizer-tile music-visualizer-spectrum">
-                    <canvas id="music-spectrum-canvas" class="music-visualizer-canvas"></canvas>
+                    <canvas id="music-spectrum-canvas" class="music-visualizer-canvas" aria-hidden="true"></canvas>
                 </div>
             </div>
         </section>
 
-        <section id="music-list" class="music-archive-list" aria-live="polite"></section>
+        <section id="music-list" class="music-archive-list"></section>
         <nav id="music-pagination" class="music-pagination" aria-label="Track pages" hidden>
             <button id="music-page-previous" class="music-page-button" type="button" aria-label="Previous tracks">←</button>
             <span id="music-page-status" class="music-page-status" aria-live="polite"></span>

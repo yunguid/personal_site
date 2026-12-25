@@ -20,6 +20,7 @@ const REFERENCE_SIM_WIDTH = 340;
 const MAX_DT = 1 / 30;
 const STALL_MS = 250;
 const MIN_FRAME_MS = 1000 / 60 - 3;
+const RESIZE_DEBOUNCE_MS = 120;
 
 // One-way ladder: stepped down under sustained overload, never back up.
 const QUALITY_LADDER = [
@@ -41,8 +42,11 @@ let simHeight = 0;
 let running = false;
 let ready = false;
 let contextLost = false;
-let listenersAttached = false;
+let contextListenersAttached = false;
+let runtimeListenersAttached = false;
 let resizePending = false;
+let resizeTimer = 0;
+let compileToken = 0;
 let rafId = 0;
 let lastTime = 0;
 let lastRenderedAt = 0;
@@ -81,18 +85,34 @@ function createBlit(gl) {
 }
 
 // Bilinear re-projection of a field onto a new grid: the advection shader with
-// dt = 0 samples the source at vUv, and uDissipation doubles as a gain to keep
-// texel-space velocities equivalent across grid resolutions.
-function copyField(src, dst, gain = 1) {
+// dt = 0 samples the source at vUv, and uDissipation doubles as a per-axis gain
+// so anisotropic resizes scale vx and vy independently.
+function copyField(src, dst, sx = 1, sy = sx) {
   const p = programs.advection;
   p.bind();
   gl.uniform1f(p.uniforms.dt, 0);
-  gl.uniform1f(p.uniforms.uDissipation, gain);
   gl.uniform2f(p.uniforms.uTexelSize, 1 / src.width, 1 / src.height);
   gl.uniform1i(p.uniforms.uVelocity, 0);
   gl.uniform1i(p.uniforms.uSource, 0);
   src.attach(0);
-  blit(dst);
+
+  if (sx === sy) {
+    gl.uniform1f(p.uniforms.uDissipation, sx);
+    blit(dst);
+    return;
+  }
+
+  try {
+    gl.colorMask(true, false, false, false);
+    gl.uniform1f(p.uniforms.uDissipation, sx);
+    blit(dst);
+
+    gl.colorMask(false, true, false, false);
+    gl.uniform1f(p.uniforms.uDissipation, sy);
+    blit(dst);
+  } finally {
+    gl.colorMask(true, true, true, true);
+  }
 }
 
 function applySize() {
@@ -106,7 +126,8 @@ function applySize() {
   if (velocity && sw === simWidth && sh === simHeight) return;
 
   const old = velocity ? { velocity, density, pressure, divergence } : null;
-  const velocityGain = old ? sw / simWidth : 1;
+  const sx = old ? sw / simWidth : 1;
+  const sy = old ? sh / simHeight : 1;
   simWidth = sw;
   simHeight = sh;
   velocity = createDoubleFBO(gl, sw, sh, formats.vector);
@@ -115,7 +136,7 @@ function applySize() {
   divergence = createFBO(gl, sw, sh, formats.scalar);
 
   if (old) {
-    copyField(old.velocity.read, velocity.write, velocityGain);
+    copyField(old.velocity.read, velocity.write, sx, sy);
     velocity.swap();
     copyField(old.density.read, density.write);
     density.swap();
@@ -306,19 +327,31 @@ function onReducedMotionChange() {
   if (!running && ready && reducedMotion.matches) render();
 }
 
-function onResize() {
+function commitResize() {
+  resizeTimer = 0;
+  if (!ready || contextLost) return;
   resizePending = true;
-  if (!running && ready) {
+  if (!running) {
     resizePending = false;
     applySize();
     render();
   }
 }
 
+function onResize() {
+  if (resizeTimer) clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(commitResize, RESIZE_DEBOUNCE_MS);
+}
+
 function onContextLost(event) {
   event.preventDefault();
+  compileToken++;
   contextLost = true;
   ready = false;
+  if (resizeTimer) {
+    clearTimeout(resizeTimer);
+    resizeTimer = 0;
+  }
   syncRunning();
 }
 
@@ -341,33 +374,48 @@ function onContextRestored() {
 
 function fatalFallback(reason) {
   console.warn('Fluid background disabled:', reason);
+  compileToken++;
   ready = false;
   running = false;
   if (rafId) cancelAnimationFrame(rafId);
   rafId = 0;
+  if (resizeTimer) {
+    clearTimeout(resizeTimer);
+    resizeTimer = 0;
+  }
   if (canvas) canvas.hidden = true;
   document.documentElement.classList.add('no-fluid');
 }
 
-function attachListeners() {
-  if (listenersAttached) return;
-  listenersAttached = true;
-  window.addEventListener('resize', onResize, { passive: true });
-  document.addEventListener('visibilitychange', syncRunning);
-  reducedMotion.addEventListener?.('change', onReducedMotionChange);
+function attachContextListeners() {
+  if (contextListenersAttached || !canvas) return;
+  contextListenersAttached = true;
   canvas.addEventListener('webglcontextlost', onContextLost);
   canvas.addEventListener('webglcontextrestored', onContextRestored);
 }
 
+function attachRuntimeListeners() {
+  if (runtimeListenersAttached) return;
+  runtimeListenersAttached = true;
+  window.addEventListener('resize', onResize, { passive: true });
+  document.addEventListener('visibilitychange', syncRunning);
+  reducedMotion.addEventListener?.('change', onReducedMotionChange);
+}
+
 function finishInitialization() {
+  if (contextLost) return;
   applySize();
   gl.bindFramebuffer(gl.FRAMEBUFFER, velocity.read.fbo);
-  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+  const velocityComplete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, density.read.fbo);
+  const densityComplete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  if (!velocityComplete || !densityComplete) {
     fatalFallback('framebuffer incomplete');
     return;
   }
   ready = true;
-  attachListeners();
+  attachRuntimeListeners();
 
   if (reducedMotion.matches) {
     // Reduced motion gets one calm, fully formed frame instead of animation.
@@ -388,8 +436,10 @@ const programDefinitions = [
 ];
 
 function initializePrograms(sync) {
+  const token = ++compileToken;
   let index = 0;
   const buildNext = () => {
+    if (token !== compileToken || contextLost) return;
     if (index >= programDefinitions.length) {
       finishInitialization();
       return;
@@ -398,6 +448,7 @@ function initializePrograms(sync) {
       const [name, fragmentShader] = programDefinitions[index];
       programs[name] = new Program(gl, vertexShader, fragmentShader);
     } catch (error) {
+      if (contextLost || gl.isContextLost()) return;
       console.error('Fluid initialization failed:', error);
       fatalFallback('shader compilation failed');
       return;
@@ -423,6 +474,12 @@ export function initFluidSimulation(syncCompile = false) {
   });
   if (!gl) {
     fatalFallback('WebGL2 unavailable');
+    return;
+  }
+
+  attachContextListeners();
+  if (gl.isContextLost()) {
+    contextLost = true;
     return;
   }
 

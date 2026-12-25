@@ -1,3 +1,17 @@
 node_modules
 dist
 .git
+/tmp
+/assets
+/_archive
+/tools
+/scripts
+/docs
+/leetcode
+.aider*
+.env*
+PERFORMANCE.md
+Readme.md
+.sdlcignore
+AGENTS.md
+CLAUDE.md

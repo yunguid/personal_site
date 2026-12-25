@@ -4,14 +4,14 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import catalog from '../src/data/yng-music.json' with { type: 'json' };
-
 const execFileAsync = promisify(execFile);
 
 const TMP_DIR = 'tmp';
+const CATALOG_PATH = process.env.YNG_MUSIC_CATALOG_PATH || 'src/data/yng-music.json';
+const localCatalogText = await readFile(CATALOG_PATH, 'utf8');
+const catalog = JSON.parse(localCatalogText);
 const BUCKET = process.env.YNG_MUSIC_BUCKET || catalog.bucket || 'yng-music-archive';
 const PREFIX = process.env.YNG_MUSIC_PREFIX || catalog.prefix || 'tracks/render-project';
-const CATALOG_PATH = process.env.YNG_MUSIC_CATALOG_PATH || 'src/data/yng-music.json';
 
 function hashText(value) {
   return createHash('sha256').update(value).digest('hex');
@@ -82,7 +82,6 @@ async function verifyTrack(track, index, total) {
   };
 }
 
-const localCatalogText = await readFile(CATALOG_PATH, 'utf8');
 const remoteCatalogText = await runText('aws', [
   's3',
   'cp',
