@@ -1,21 +1,46 @@
-/* Fluid background layer: fixed behind all content at every scroll position */
+/* Fluid background layer: fixed behind all content at every scroll position.
+   Uses 100lvh (with 100vh fallback) so mobile browser address-bar show/hide
+   during scroll never resizes the canvas or triggers FBO reallocation flicker. */
+html {
+  background-color: var(--color-bg-page, #00000d);
+  background-image:
+    radial-gradient(ellipse 84% 64% at 64% 26%, rgba(24, 58, 146, 0.34) 0%, rgba(8, 20, 56, 0.16) 46%, transparent 74%),
+    radial-gradient(ellipse 68% 54% at 24% 72%, rgba(14, 36, 98, 0.28) 0%, rgba(5, 12, 36, 0.12) 50%, transparent 76%);
+  background-repeat: no-repeat;
+  background-size: 100% 100vh;
+  background-size: 100% 100lvh;
+}
+
 #glcanvas {
   display: block;
   width: 100%;
   height: 100vh;
-  height: 100dvh;
+  height: 100lvh;
   position: fixed;
   top: 0;
   left: 0;
   z-index: 0;
-  /* Matches the display shader's zero-density color so the first paint and
-     any un-rendered moment blend seamlessly with the fluid. */
-  background-color: #00000d;
+  /* Matches --color-bg-page and display.frag's zero-density midnight void. */
+  background-color: var(--color-bg-page, #00000d);
   pointer-events: none;
+  opacity: 0;
+  transition-property: opacity;
+  transition-duration: 350ms;
+  transition-timing-function: ease-out;
+}
+
+#glcanvas.is-ready {
+  opacity: 1;
 }
 
 /* Deliberate fallback when WebGL is unavailable or the context is lost:
-   a static gradient in the same deep-blue family, never a void. */
+   a calm deep-midnight gradient in the same #00000d-to-sapphire family. */
 html.no-fluid {
-  background: radial-gradient(120% 80% at 50% 14%, #0c1a3d 0%, #050a1c 52%, #00000d 100%);
+  min-height: 100%;
+  background-color: var(--color-bg-page, #00000d);
+  background-image:
+    radial-gradient(ellipse 90% 68% at 62% 22%, rgba(24, 62, 156, 0.42) 0%, rgba(10, 24, 66, 0.20) 48%, transparent 76%),
+    radial-gradient(ellipse 72% 58% at 22% 76%, rgba(16, 40, 108, 0.32) 0%, rgba(6, 14, 40, 0.14) 52%, transparent 78%);
+  background-repeat: no-repeat;
+  background-size: cover;
 }

@@ -3,6 +3,7 @@ Allow: /
 Allow: /montana_gallery
 Disallow: /yng-music
 Disallow: /api/
+Disallow: /api/analytics-
 Disallow: /analytics
 
 Sitemap: https://yng.sh/sitemap.xml

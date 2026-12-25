@@ -1,88 +1,178 @@
-/* Book Grid */
-.book-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 1.5rem;
-}
+/* Classic Darkroom Cards: Piano, Productions, and Books */
 
-.book-card {
-  background: rgba(0, 0, 0, 0.4);
-  padding: 1.25rem;
-  border-radius: var(--border-radius-md);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  transition: transform var(--transition-normal);
-  backdrop-filter: blur(4px);
-}
-
-.book-card:hover {
-  transform: translateY(-2px);
-  background: rgba(0, 0, 0, 0.6);
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.book-title {
-  font-weight: 500;
-  margin-bottom: var(--spacing-xs);
-}
-
-.book-author {
-  font-size: 0.85rem;
-  opacity: 0.6;
-}
-
-.book-status {
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-top: 0.75rem;
-  display: inline-block;
-  padding: 2px 6px;
-  border-radius: var(--border-radius-sm);
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.status-read {
-  color: var(--color-indigo-light);
-  background: rgba(165, 180, 252, 0.1);
-}
-
-.status-toread {
-  color: #9ca3af;
-}
-
-/* Music Grid */
+/* Piano Grid */
 .music-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: var(--spacing-md);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
 }
 
 .music-item {
-  display: block;
-  padding: var(--spacing-md);
-  background: rgba(0, 0, 0, 0.4);
-  border-radius: var(--border-radius-md);
-  text-decoration: none;
-  color: inherit;
-  transition: background var(--transition-normal), transform var(--transition-fast);
-  backdrop-filter: blur(4px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 100%;
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-border);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: background-color, box-shadow;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
 }
 
-.music-item:hover {
-  background: rgba(0, 0, 0, 0.6);
-  border-color: rgba(255, 255, 255, 0.2);
+.music-item-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
-.music-item:active {
-  transform: scale(0.98);
-  background: rgba(0, 0, 0, 0.7);
+.music-item-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--color-text-primary);
+  overflow-wrap: break-word;
 }
 
-/* Production Grid */
+.piano-external-icon {
+  flex-shrink: 0;
+  margin-top: 0.25rem;
+  color: var(--color-text-muted);
+  transition-property: transform, color;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
+}
+
+.music-item-meta {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  overflow-wrap: break-word;
+}
+
+@media (hover: hover) {
+  .music-item:hover {
+    background-color: var(--color-bg-raised);
+    box-shadow: var(--shadow-border-hover);
+  }
+
+  .music-item:hover .piano-external-icon {
+    color: var(--color-accent-text);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .music-item:hover .piano-external-icon {
+    transform: translate(1.5px, -1.5px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .music-item {
+    transition-property: scale, background-color, box-shadow;
+  }
+
+  .music-item:active {
+    scale: 0.985;
+  }
+}
+
+/* Productions Grid */
 .production-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: var(--spacing-md);
-  margin-top: var(--spacing-lg);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+/* Books Grid: exact 3x2 desktop, 2x3 tablet, 1x6 mobile (zero orphan cards) */
+.book-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.book-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-border);
+  background-color: var(--color-bg-surface);
+}
+
+.book-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.book-title {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--color-text-primary);
+  overflow-wrap: break-word;
+}
+
+.book-author {
+  font-family: var(--font-serif);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  overflow-wrap: break-word;
+}
+
+/* Subtle non-button status indicator */
+.book-status {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.375rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.book-status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-read {
+  color: var(--color-text-secondary);
+}
+
+.status-read .book-status-dot {
+  background-color: var(--color-text-secondary);
+}
+
+.status-toread {
+  color: var(--color-text-muted);
+}
+
+.status-toread .book-status-dot {
+  background-color: transparent;
+  border: 1px solid var(--color-text-muted);
 }

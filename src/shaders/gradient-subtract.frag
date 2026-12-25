@@ -13,6 +13,6 @@ void main() {
     float T = texture(uPressure, vUv + vec2(0.0, uTexelSize.y)).x;
     float B = texture(uPressure, vUv - vec2(0.0, uTexelSize.y)).x;
     vec2 velocity = texture(uVelocity, vUv).xy;
-    velocity.xy -= vec2(R - L, T - B) * 0.5;
+    velocity -= 0.5 * vec2(R - L, T - B);
     FragColor = vec4(velocity, 0.0, 1.0);
 }

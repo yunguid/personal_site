@@ -3,89 +3,205 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>YNG Music</title>
+    <title>YNG Music · Luke Young</title>
+    <meta name="description" content="Unlisted archive of exported tracks by Luke Young.">
     <meta name="robots" content="noindex,nofollow">
     <meta name="theme-color" content="#00000d">
     <link rel="preconnect" href="https://yng-music-archive.s3.us-east-1.amazonaws.com" crossorigin>
     <link rel="dns-prefetch" href="https://yng-music-archive.s3.us-east-1.amazonaws.com">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
 </head>
 <body class="music-archive-page">
+    <a class="skip-link" href="#main">Skip to content</a>
     <canvas id="glcanvas" aria-hidden="true"></canvas>
-    <main class="music-archive-shell">
+
+    <main id="main" class="music-archive-shell">
+        <div id="music-status" class="sr-only" role="status" aria-live="polite"></div>
+
         <header class="music-archive-header">
-            <a class="music-archive-back" href="/" aria-label="Back to main site">
+            <a class="music-archive-back" href="/" aria-label="Back to home">
                 <span aria-hidden="true">←</span>
             </a>
-            <div class="music-archive-title">
-                <h1>YNG Music</h1>
-                <p id="music-summary">Unlisted archive of exported tracks.</p>
+            <div class="music-archive-heading">
+                <h1 id="music-page-heading">YNG Music</h1>
+                <p id="music-summary" class="music-archive-summary">Unlisted archive of exported tracks.</p>
             </div>
-            <section id="music-upload" class="music-upload" aria-label="Upload music">
-                <input id="music-upload-input" type="file" accept=".mp3,.wav,.wave,audio/mpeg,audio/wav,audio/wave,audio/x-wav,audio/vnd.wave" multiple hidden>
-                <button id="music-upload-button" class="music-upload-button" type="button">
-                    <span class="music-upload-primary">Upload Audio</span>
-                    <span class="music-upload-secondary">Browse</span>
-                </button>
-                <p id="music-upload-status" class="music-upload-status" aria-live="polite"></p>
-                <div class="music-upload-progress" aria-hidden="true">
-                    <span id="music-upload-progress-bar"></span>
+            <div class="music-archive-actions">
+                <div class="music-action-row">
+                    <div id="music-upload" class="music-upload">
+                        <input id="music-upload-input" type="file" accept=".mp3,.wav,.wave,audio/mpeg,audio/wav,audio/wave,audio/x-wav,audio/vnd.wave" multiple hidden>
+                        <button id="music-upload-button" class="music-action-btn" type="button">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                <path d="M12 16V4"></path>
+                                <path d="m7 9 5-5 5 5"></path>
+                                <path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2"></path>
+                            </svg>
+                            <span>Upload</span>
+                        </button>
+                        <button id="music-sync-toggle" class="music-action-btn music-sync-btn" type="button" aria-expanded="false" aria-controls="music-sync-panel">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                <circle cx="8" cy="15" r="4"></circle>
+                                <path d="m10.85 12.15 7.65-7.65"></path>
+                                <path d="m16 7 2 2"></path>
+                                <path d="m18.5 4.5 2 2"></path>
+                            </svg>
+                            <span>Keys</span>
+                        </button>
+                    </div>
+                    <button type="button" class="fluid-toggle-btn music-fluid-toggle" id="fluid-toggle-btn" data-paused="false">
+                        <span class="fluid-toggle-label">
+                            <span aria-hidden="true">Pause motion</span>
+                            <span class="fluid-toggle-text">Pause motion</span>
+                        </span>
+                    </button>
                 </div>
-            </section>
+                <div id="music-upload-feedback" class="music-upload-feedback" hidden>
+                    <p id="music-upload-status" class="music-upload-status" aria-live="polite"></p>
+                    <div class="music-upload-progress" aria-hidden="true">
+                        <span id="music-upload-progress-bar"></span>
+                    </div>
+                </div>
+            </div>
         </header>
 
-        <section class="music-archive-toolbar" aria-label="Music filters">
+        <section id="music-sync-panel" class="music-sync-panel" aria-label="Archive sync and upload keys" hidden>
+            <div class="music-sync-panel-header">
+                <h2>Archive keys</h2>
+                <button id="music-sync-close" class="music-sync-close" type="button" aria-label="Close archive keys panel">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                        <path d="M18 6 6 18"></path>
+                        <path d="m6 6 12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <p id="music-sync-status" class="music-sync-status">Favorites save locally in this browser. Add a sync key to publish favorites to the archive.</p>
+            <form id="music-sync-form" class="music-sync-form" novalidate>
+                <div class="music-sync-field">
+                    <label for="music-favorites-key-input">Favorites sync key</label>
+                    <input id="music-favorites-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="Optional sync key">
+                </div>
+                <div class="music-sync-field">
+                    <label for="music-upload-key-input">Upload key</label>
+                    <input id="music-upload-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="Optional upload key">
+                </div>
+                <div class="music-sync-form-actions">
+                    <button type="submit" class="music-action-btn music-action-btn-primary">Save keys</button>
+                    <button id="music-sync-clear" type="button" class="music-action-btn">Clear stored keys</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="music-archive-toolbar" aria-label="Filter and sort tracks">
             <div class="music-search-field">
-                <label class="music-search-label" for="music-search">Search</label>
+                <label class="sr-only" for="music-search">Filter tracks</label>
+                <svg class="music-search-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <path d="m20 20-3.6-3.6"></path>
+                </svg>
                 <input id="music-search" class="music-search" type="search" autocomplete="off" placeholder="Filter tracks">
             </div>
             <div class="music-sort-field">
-                <label for="music-sort">Sort</label>
+                <label class="sr-only" for="music-sort">Sort tracks</label>
                 <select id="music-sort" class="music-sort">
                     <option value="shuffle" selected>Shuffled</option>
                     <option value="newest">Newest first</option>
                     <option value="oldest">Oldest first</option>
-                    <option value="title">Title A-Z</option>
+                    <option value="title">Title A–Z</option>
                 </select>
+                <svg class="music-sort-chevron" aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                    <path d="m6 9 6 6 6-6"></path>
+                </svg>
             </div>
-            <button id="music-favorites-filter" class="music-favorites-filter" type="button" aria-pressed="false" title="Show favorites">
+            <button id="music-favorites-filter" class="music-favorites-filter" type="button" aria-pressed="false">
                 <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
                     <path d="m12 3.6 2.6 5.2 5.8.8-4.2 4.1 1 5.7-5.2-2.7-5.2 2.7 1-5.7-4.2-4.1 5.8-.8z"></path>
                 </svg>
                 <span>Favorites</span>
+                <span id="music-favorites-count" class="music-favorites-count" hidden></span>
             </button>
-            <div id="music-count" class="music-count" aria-live="polite"></div>
+            <p id="music-count" class="music-count" aria-live="polite"></p>
         </section>
 
-        <section class="music-player" aria-label="Music player">
+        <section id="music-visualizer" class="music-visualizer" aria-label="Audio scopes">
+            <div class="music-visualizer-bar">
+                <button id="music-visualizer-toggle" class="music-visualizer-toggle" type="button" aria-expanded="true" aria-controls="music-visualizer-bay">
+                    <svg class="music-visualizer-toggle-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                        <path d="M3 12h3l2.5-6 4 12 2.5-6H21"></path>
+                    </svg>
+                    <span id="music-visualizer-toggle-label">Hide scopes</span>
+                    <svg class="music-visualizer-toggle-chevron" aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                        <path d="m6 9 6 6 6-6"></path>
+                    </svg>
+                </button>
+            </div>
+            <div id="music-visualizer-bay" class="music-visualizer-bay">
+                <div class="music-visualizer-grid">
+                    <div class="music-visualizer-tile music-visualizer-spectrogram">
+                        <canvas id="music-spectrogram-canvas" class="music-visualizer-canvas" aria-hidden="true"></canvas>
+                        <span class="music-visualizer-label">Spectrogram</span>
+                    </div>
+                    <div class="music-visualizer-tile music-visualizer-scope">
+                        <canvas id="music-scope-canvas" class="music-visualizer-canvas" aria-hidden="true"></canvas>
+                        <span class="music-visualizer-label">Oscilloscope</span>
+                    </div>
+                    <div class="music-visualizer-tile music-visualizer-spectrum">
+                        <canvas id="music-spectrum-canvas" class="music-visualizer-canvas" aria-hidden="true"></canvas>
+                        <span class="music-visualizer-label">Spectrum</span>
+                        <span id="music-visualizer-status" class="music-visualizer-status">Idle</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="music-list" class="music-archive-list" aria-label="Tracks"></section>
+
+        <nav id="music-pagination" class="music-pagination" aria-label="Track pages" hidden>
+            <button id="music-page-previous" class="music-page-button" type="button" aria-label="Previous tracks">
+                <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                    <path d="m15 18-6-6 6-6"></path>
+                </svg>
+            </button>
+            <span id="music-page-status" class="music-page-status" aria-live="polite"></span>
+            <button id="music-page-next" class="music-page-button" type="button" aria-label="Next tracks">
+                <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                    <path d="m9 18 6-6-6-6"></path>
+                </svg>
+            </button>
+        </nav>
+
+        <section class="music-player" role="region" aria-label="Audio player">
             <div class="music-player-controls">
-                <button id="music-player-previous" class="music-player-shuffle music-player-transport" type="button" aria-label="Previous track" title="Previous track" disabled>
+                <button id="music-player-previous" class="music-player-btn" type="button" aria-label="Restart track; press twice for previous track" title="Restart track; press twice for previous track" disabled>
                     <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
                         <path d="M6 5v14"></path>
                         <path d="m18 6-8 6 8 6z"></path>
                     </svg>
                 </button>
                 <button id="music-player-toggle" class="music-player-toggle" type="button" aria-label="Select a track to play" title="Select a track to play" disabled>
-                    <span class="music-player-icon music-player-icon-play" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" focusable="false">
-                            <path d="M8 5v14l11-7z"></path>
+                    <span class="music-player-glyphs" aria-hidden="true">
+                        <svg class="music-player-glyph music-player-glyph-play" data-glyph="play" data-current="true" viewBox="0 0 24 24" focusable="false">
+                            <path d="M7.5 5.25v13.5L18.5 12z"></path>
+                        </svg>
+                        <svg class="music-player-glyph music-player-glyph-pause" data-glyph="pause" data-current="false" viewBox="0 0 24 24" focusable="false">
+                            <rect x="6.5" y="5" width="3.5" height="14" rx="1"></rect>
+                            <rect x="14" y="5" width="3.5" height="14" rx="1"></rect>
+                        </svg>
+                        <svg class="music-player-glyph music-player-glyph-loading" data-glyph="loading" data-current="false" viewBox="0 0 24 24" focusable="false">
+                            <circle class="music-spinner-track" cx="12" cy="12" r="8"></circle>
+                            <path class="music-spinner-arc" d="M12 4a8 8 0 0 1 8 8"></path>
                         </svg>
                     </span>
-                    <span class="music-player-icon music-player-icon-pause" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" focusable="false">
-                            <path d="M7 5h3v14H7z"></path>
-                            <path d="M14 5h3v14h-3z"></path>
-                        </svg>
-                    </span>
-                    <span class="music-player-toggle-label">Play</span>
+                    <span class="music-player-toggle-label sr-only">Play</span>
                 </button>
-                <button id="music-player-next" class="music-player-shuffle music-player-transport" type="button" aria-label="Next track" title="Next track" disabled>
+                <button id="music-player-next" class="music-player-btn" type="button" aria-label="Next track" title="Next track" disabled>
                     <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
                         <path d="M18 5v14"></path>
                         <path d="m6 6 8 6-8 6z"></path>
                     </svg>
                 </button>
-                <button id="music-player-shuffle" class="music-player-shuffle" type="button" aria-label="Shuffle tracks" title="Shuffle tracks" disabled>
+                <button id="music-player-shuffle" class="music-player-btn" type="button" aria-label="Play a random track" title="Play a random track" disabled>
                     <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
                         <path d="m18 14 4 4-4 4"></path>
                         <path d="m18 2 4 4-4 4"></path>
@@ -94,7 +210,7 @@
                         <path d="M22 18h-4.7c-1.3 0-2.5-.6-3.3-1.7l-.8-1"></path>
                     </svg>
                 </button>
-                <button id="music-player-favorite" class="music-player-shuffle music-player-favorite" type="button" aria-label="Select a track to favorite" title="Select a track to favorite" aria-pressed="false" disabled>
+                <button id="music-player-favorite" class="music-player-btn music-player-favorite" type="button" aria-label="Select a track to favorite" title="Select a track to favorite" aria-pressed="false" disabled>
                     <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
                         <path d="m12 3.6 2.6 5.2 5.8.8-4.2 4.1 1 5.7-5.2-2.7-5.2 2.7 1-5.7-4.2-4.1 5.8-.8z"></path>
                     </svg>
@@ -102,37 +218,25 @@
             </div>
             <div class="music-player-now">
                 <h2 id="music-player-title">Select a track</h2>
-                <p id="music-player-meta" class="music-player-meta">Ready</p>
+                <p id="music-player-meta" class="music-player-meta">Choose a track above to listen</p>
             </div>
             <div class="music-player-timeline">
-                <span id="music-player-current">0:00</span>
-                <input id="music-player-progress" class="music-player-progress" type="range" min="0" max="1000" value="0" disabled aria-label="Seek" aria-valuetext="0:00 of 0:00">
-                <span id="music-player-duration">0:00</span>
+                <span class="timer-stack music-player-time">
+                    <span aria-hidden="true">00:00</span>
+                    <span id="music-player-current">0:00</span>
+                </span>
+                <input id="music-player-progress" class="music-player-progress" type="range" min="0" max="1000" value="0" disabled aria-label="Seek track">
+                <span class="timer-stack music-player-time">
+                    <span aria-hidden="true">00:00</span>
+                    <span id="music-player-duration">0:00</span>
+                </span>
             </div>
         </section>
 
-        <section id="music-visualizer" class="music-visualizer" aria-label="Audio visualizer">
-            <div class="music-visualizer-grid">
-                <div class="music-visualizer-tile music-visualizer-spectrogram">
-                    <canvas id="music-spectrogram-canvas" class="music-visualizer-canvas" aria-hidden="true"></canvas>
-                </div>
-                <div class="music-visualizer-tile music-visualizer-scope">
-                    <canvas id="music-scope-canvas" class="music-visualizer-canvas" aria-hidden="true"></canvas>
-                </div>
-                <div class="music-visualizer-tile music-visualizer-spectrum">
-                    <canvas id="music-spectrum-canvas" class="music-visualizer-canvas" aria-hidden="true"></canvas>
-                </div>
-            </div>
-        </section>
-
-        <section id="music-list" class="music-archive-list"></section>
-        <nav id="music-pagination" class="music-pagination" aria-label="Track pages" hidden>
-            <button id="music-page-previous" class="music-page-button" type="button" aria-label="Previous tracks">←</button>
-            <span id="music-page-status" class="music-page-status" aria-live="polite"></span>
-            <button id="music-page-next" class="music-page-button" type="button" aria-label="Next tracks">→</button>
-        </nav>
+        <footer class="site-footer">&copy; 2026 Luke Young</footer>
     </main>
 
     <script type="module" src="/yng-music-page.js"></script>
+    <script data-goatcounter="https://yunguid.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

@@ -1,33 +1,115 @@
 :root {
-  /* Colors */
-  --color-ivory: #FFFFF0;
-  --color-indigo-light: #a5b4fc;
-  --color-indigo-lighter: #c7d2fe;
-  --color-black: #000000;
-  --color-dark-bg: #111827;
+  /* Classic HTML Darkroom palette (WCAG AA + APCA contrast-hardened) */
+  --color-bg-page: #00000d;
+  --color-bg-surface: rgba(4, 6, 16, 0.82);
+  --color-bg-surface-solid: #050712;
+  --color-bg-raised: rgba(10, 13, 26, 0.90);
+  --color-bg-sunken: #04060f;
+  --color-bg-scrim: rgba(0, 0, 13, 0.72);
 
-  /* Typography */
-  --font-sans: "Times New Roman", Times, Georgia, serif;
+  --color-text-primary: #fffff0;
+  --color-text-secondary: rgba(255, 255, 240, 0.82);
+  --color-text-muted: rgba(255, 255, 240, 0.64);
+  --color-text-disabled: rgba(255, 255, 240, 0.44);
+
+  --color-accent-text: #a5b4fc;
+  --color-accent-text-hover: #c7d2fe;
+  --color-accent-subtle: rgba(165, 180, 252, 0.12);
+  --color-accent-border: rgba(165, 180, 252, 0.34);
+  --color-accent-solid: #6384ff;
+  --color-accent-solid-hover: #7c99ff;
+  --color-text-on-accent: #00000d;
+
+  --color-danger-text: #ff9b9b;
+  --color-danger-subtle: rgba(255, 107, 107, 0.14);
+
+  --color-border-subtle: rgba(255, 255, 240, 0.10);
+  --color-border-default: rgba(255, 255, 240, 0.18);
+  --color-border-strong: rgba(255, 255, 240, 0.30);
+  --color-border-focus: #c7d2fe;
+  --color-image-outline: oklch(1 0 0 / 0.1);
+
+  /* Legacy compatibility aliases */
+  --color-ivory: var(--color-text-primary);
+  --color-indigo-light: var(--color-accent-text);
+  --color-indigo-lighter: var(--color-accent-text-hover);
+  --color-black: var(--color-bg-page);
+  --color-dark-bg: var(--color-bg-surface-solid);
+
+  /* Forced-colors safe elevation rings (pair with border: 1px solid transparent) */
+  --shadow-border: 0 0 0 1px rgba(255, 255, 240, 0.10);
+  --shadow-border-hover: 0 0 0 1px rgba(255, 255, 240, 0.22);
+  --shadow-border-active: 0 0 0 1px rgba(165, 180, 252, 0.42);
+
+  /* Authentic classic-HTML system typography (0 KB font transfer) */
   --font-serif: "Times New Roman", Times, Georgia, serif;
-  --font-mono: "Courier New", Courier, monospace;
+  --font-sans: "Times New Roman", Times, Georgia, serif;
+  --font-mono: "Courier New", Courier, ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Spacing */
-  --spacing-xs: 0.25rem;
-  --spacing-sm: 0.5rem;
-  --spacing-md: 1rem;
-  --spacing-lg: 2rem;
-  --spacing-xl: 4rem;
+  /* Concentric radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 9999px;
+  --border-radius-sm: var(--radius-xs);
+  --border-radius-md: var(--radius-sm);
 
-  /* Transitions */
-  --transition-fast: 0.15s ease;
-  --transition-normal: 0.2s ease;
-  --transition-slow: 0.3s ease;
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
 
-  /* Borders */
-  --border-radius-sm: 4px;
-  --border-radius-md: 6px;
+  --spacing-xs: var(--space-1);
+  --spacing-sm: var(--space-2);
+  --spacing-md: var(--space-4);
+  --spacing-lg: var(--space-8);
+  --spacing-xl: var(--space-16);
 
-  /* Shadows */
-  --text-shadow: 0 1px 2px rgba(0,0,0,0.8);
-  --text-shadow-lg: 0 2px 4px rgba(0,0,0,0.5);
+  /* Layout metrics */
+  --container-max: 1080px;
+  --content-max: 820px;
+  --container-gutter: clamp(1rem, 4vw, 2rem);
+
+  /* Motion tokens */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 350ms;
+  --transition-fast: 150ms ease-out;
+  --transition-normal: 250ms ease-out;
+  --transition-slow: 350ms ease-out;
+
+  /* Subtle darkroom text legibility shadows */
+  --text-shadow: 0 1px 2px rgba(0, 0, 13, 0.82);
+  --text-shadow-lg: 0 2px 6px rgba(0, 0, 13, 0.7);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --color-bg-page: #000008;
+    --color-bg-surface: rgba(2, 4, 12, 0.96);
+    --color-bg-raised: rgba(8, 11, 22, 0.98);
+    --color-bg-scrim: rgba(0, 0, 8, 0.92);
+    --color-text-primary: #ffffff;
+    --color-text-secondary: rgba(255, 255, 245, 0.94);
+    --color-text-muted: rgba(255, 255, 245, 0.8);
+    --color-text-disabled: rgba(255, 255, 245, 0.58);
+    --color-accent-text: #c7d2fe;
+    --color-accent-text-hover: #e0e7ff;
+    --color-border-subtle: rgba(255, 255, 240, 0.24);
+    --color-border-default: rgba(255, 255, 240, 0.38);
+    --color-border-strong: rgba(255, 255, 240, 0.56);
+    --color-border-focus: #ffffff;
+    --shadow-border: 0 0 0 1px rgba(255, 255, 240, 0.26);
+    --shadow-border-hover: 0 0 0 1px rgba(255, 255, 240, 0.44);
+  }
 }

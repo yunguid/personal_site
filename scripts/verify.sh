@@ -44,6 +44,7 @@ export class GetObjectCommand { constructor(input = {}) { this.input = input; } 
 export class PutObjectCommand { constructor(input = {}) { this.input = input; } }
 export class HeadObjectCommand { constructor(input = {}) { this.input = input; } }
 export class ListObjectsV2Command { constructor(input = {}) { this.input = input; } }
+export class DeleteObjectsCommand { constructor(input = {}) { this.input = input; } }
 `);
 
 const AWS_PRESIGNER_MOCK_URL = 'data:text/javascript,' + encodeURIComponent(`
@@ -69,6 +70,7 @@ const s3State = {
   heads: new Map(),
   getError: null,
   etagSeq: 0,
+  listObjectsCalls: 0,
 };
 
 const { PutObjectCommand, S3Client } = await import('@aws-sdk/client-s3');
@@ -127,18 +129,37 @@ S3Client.prototype.send = async function mockSend(command) {
     return meta;
   }
   if (name === 'ListObjectsV2Command') {
-    return { Contents: [], IsTruncated: false };
+    s3State.listObjectsCalls += 1;
+    const prefix = String(input.Prefix || '');
+    const Contents = [];
+    for (const key of s3State.objects.keys()) {
+      if (!prefix || key.startsWith(prefix)) {
+        Contents.push({ Key: key, LastModified: new Date() });
+      }
+    }
+    Contents.sort((a, b) => a.Key.localeCompare(b.Key));
+    return { Contents, IsTruncated: false };
+  }
+  if (name === 'DeleteObjectsCommand') {
+    const objects = input.Delete?.Objects || [];
+    for (const obj of objects) {
+      if (obj?.Key) s3State.objects.delete(obj.Key);
+    }
+    return { Deleted: objects };
   }
   throw new Error(`Unexpected S3 command in mock: ${name}`);
 };
 
 process.env.YNG_MUSIC_UPLOAD_KEY = 'test-upload-key';
 process.env.YNG_MUSIC_FAVORITES_KEY = 'test-favorites-key';
+process.env.YNG_ANALYTICS_KEY = 'test-analytics-key';
 
 const { CATALOG_KEY, FAVORITES_KEY } = await import(pathToFileURL(join(rootDir, 'api/_music-shared.mjs')).href);
 const catalogHandler = (await import(pathToFileURL(join(rootDir, 'api/music-catalog.mjs')).href)).default;
 const favoritesHandler = (await import(pathToFileURL(join(rootDir, 'api/music-favorites.mjs')).href)).default;
 const uploadHandler = (await import(pathToFileURL(join(rootDir, 'api/music-upload.mjs')).href)).default;
+const analyticsIngestHandler = (await import(pathToFileURL(join(rootDir, 'api/analytics-ingest.mjs')).href)).default;
+const analyticsDataHandler = (await import(pathToFileURL(join(rootDir, 'api/analytics-data.mjs')).href)).default;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -151,6 +172,8 @@ const MIME_TYPES = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
@@ -167,7 +190,9 @@ function resolveSrcOrPublic(urlPathname) {
       ? 'yng-music.html'
       : clean === '/montana_gallery'
         ? 'montana_gallery.html'
-        : clean.replace(/^\/+/, '');
+        : clean === '/analytics'
+          ? 'analytics.html'
+          : clean.replace(/^\/+/, '');
   const candidates = [mapped];
   if (!extname(mapped) && !mapped.endsWith('/')) {
     candidates.push(`${mapped}.html`);
@@ -201,6 +226,8 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/music-catalog') return catalogHandler(req, res);
   if (url.pathname === '/api/music-favorites') return favoritesHandler(req, res);
   if (url.pathname === '/api/music-upload') return uploadHandler(req, res);
+  if (url.pathname === '/api/analytics-ingest') return analyticsIngestHandler(req, res);
+  if (url.pathname === '/api/analytics-data') return analyticsDataHandler(req, res);
 
   const filePath = resolveSrcOrPublic(url.pathname);
   if (!filePath) {
@@ -276,6 +303,7 @@ try {
     const data = await res.json();
     assert.ok(Array.isArray(data.tracks) && data.tracks.length > 0, 'Catalog must contain tracks');
     assert.ok(data.tracks.every(t => !('sha256' in t) && !('s3Key' in t)), 'Public catalog must strip sha256 and s3Key');
+    assert.equal(s3State.listObjectsCalls, 0, 'Static catalog fallback must not scan S3 bucket');
 
     const headRes = await fetch(`${baseUrl}/api/music-catalog`, { method: 'HEAD' });
     assert.equal(headRes.status, 200);
@@ -601,7 +629,175 @@ try {
     }
   }
 
-  console.log('verify: API contract checks PASS');
+  // Private analytics API contract checks
+  {
+    const sampleBatch = (sessionId) => ({
+      kind: 'pageview',
+      pvId: `pv-${sessionId}`,
+      sessionId,
+      visitorId: 'verify-vis-1',
+      visitCount: 1,
+      fpHash: 'fpverify01',
+      sentAt: Date.now(),
+      page: { path: '/', title: 'Luke Young', referrerHost: 'Direct', navType: 'navigate' },
+      env: {
+        vw: 1440,
+        vh: 900,
+        dpr: 2,
+        gpuRenderer: 'Apple M3 Pro',
+        webgl2: true,
+        scheme: 'dark',
+        langs: ['en-US'],
+      },
+      engagement: {
+        wallMs: 14000,
+        activeMs: 12000,
+        maxScrollPct: 68,
+        sections: { about: 5000, work: 7000 },
+      },
+      rum: {
+        ttfb: 45,
+        fcp: 210,
+        lcp: 390,
+        cls: 0.002,
+        fluid: { active: true, paused: false, qualityTier: 'high', avgFps: 60 },
+      },
+      events: [
+        { type: 'click', ts: Date.now() - 2000, tag: 'a', text: 'Music', href: '/yng-music', section: 'music', x: 0.42, y: 0.35, dy: 0.48 },
+      ],
+    });
+
+    const ingestHeaders = {
+      'Content-Type': 'application/json',
+      'x-forwarded-for': '203.0.113.10',
+      'x-vercel-ip-country': 'US',
+      'x-vercel-ip-country-region': 'NY',
+      'x-vercel-ip-city': 'New%20York',
+      'x-vercel-ip-latitude': '40.7128',
+      'x-vercel-ip-longitude': '-74.0060',
+      'x-vercel-ip-as-number': '15169',
+      'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      'accept-language': 'en-US,en;q=0.9',
+    };
+
+    const badMethod = await fetch(`${baseUrl}/api/analytics-ingest`, { method: 'GET' });
+    assert.equal(badMethod.status, 405);
+    assert.equal(badMethod.headers.get('allow'), 'POST');
+
+    const badJson = await fetch(`${baseUrl}/api/analytics-ingest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{invalid-json',
+    });
+    assert.equal(badJson.status, 400);
+
+    const oversized = await fetch(`${baseUrl}/api/analytics-ingest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pad: 'x'.repeat(70000) }),
+    });
+    assert.equal(oversized.status, 413);
+
+    const ingestOk = await fetch(`${baseUrl}/api/analytics-ingest`, {
+      method: 'POST',
+      headers: ingestHeaders,
+      body: JSON.stringify(sampleBatch('verify-sess-1')),
+    });
+    assert.equal(ingestOk.status, 204);
+    assert.equal(ingestOk.headers.get('cache-control'), 'no-store');
+    assert.match(ingestOk.headers.get('x-robots-tag') || '', /\bnoindex\b/i);
+
+    for (const headers of [{}, { Authorization: 'Bearer wrong-key' }]) {
+      const unauth = await fetch(`${baseUrl}/api/analytics-data`, { headers });
+      assert.equal(unauth.status, 401);
+      assert.equal(unauth.headers.get('cache-control'), 'no-store');
+      assert.match(unauth.headers.get('x-robots-tag') || '', /\bnoindex\b/i);
+    }
+
+    // Missing header on Web Headers must never coerce to "null"
+    const prevAnalyticsKey = process.env.YNG_ANALYTICS_KEY;
+    process.env.YNG_ANALYTICS_KEY = 'null';
+    const nullAuthRes = makeMemoryResponse();
+    await analyticsDataHandler({
+      method: 'GET',
+      url: '/api/analytics-data?period=7d',
+      headers: new Headers(),
+    }, nullAuthRes);
+    assert.equal(nullAuthRes.statusCode, 401);
+    assert.equal(nullAuthRes.headers.get('cache-control'), 'no-store');
+    assert.match(nullAuthRes.headers.get('x-robots-tag') || '', /\bnoindex\b/i);
+
+    // Fallback to YNG_MUSIC_UPLOAD_KEY when YNG_ANALYTICS_KEY is unset
+    delete process.env.YNG_ANALYTICS_KEY;
+    const fallbackRes = await fetch(`${baseUrl}/api/analytics-data?period=7d`, {
+      headers: { 'x-yng-analytics-key': 'test-upload-key' },
+    });
+    process.env.YNG_ANALYTICS_KEY = prevAnalyticsKey;
+    assert.equal(fallbackRes.status, 200);
+
+    // Authenticated overview (KPIs, geo, sessions)
+    const overviewRes = await fetch(`${baseUrl}/api/analytics-data?period=7d&bots=all`, {
+      headers: { Authorization: 'Bearer test-analytics-key' },
+    });
+    assert.equal(overviewRes.status, 200);
+    assert.equal(overviewRes.headers.get('cache-control'), 'no-store');
+    assert.match(overviewRes.headers.get('x-robots-tag') || '', /\bnoindex\b/i);
+    const overview = await overviewRes.json();
+    assert.ok(overview.kpis.sessions >= 1, `Expected >=1 analytics session, got ${JSON.stringify(overview.kpis)}`);
+    assert.ok(overview.kpis.pageviews >= 1);
+    assert.ok(overview.geo.clusters.some(c => c.country === 'US' && c.city === 'New York'));
+    assert.ok(overview.sessions.some(s => s.sessionId === 'verify-sess-1'));
+
+    // Session dossier
+    const dossierRes = await fetch(`${baseUrl}/api/analytics-data?session=verify-sess-1`, {
+      headers: { 'x-yng-analytics-key': 'test-analytics-key' },
+    });
+    assert.equal(dossierRes.status, 200);
+    const dossier = await dossierRes.json();
+    assert.equal(dossier.summary.sessionId, 'verify-sess-1');
+    assert.equal(dossier.headers.ip, '203.0.113.10');
+    assert.ok(Array.isArray(dossier.timeline) && dossier.timeline.length > 0);
+
+    // Export JSON
+    const exportRes = await fetch(`${baseUrl}/api/analytics-data?period=7d&format=export`, {
+      headers: { Authorization: 'Bearer test-analytics-key' },
+    });
+    assert.equal(exportRes.status, 200);
+    assert.match(exportRes.headers.get('content-disposition') || '', /attachment; filename="yng-analytics-7d-/);
+    const exported = await exportRes.json();
+    assert.ok(Array.isArray(exported.rawBatches) && exported.rawBatches.length >= 1);
+    assert.ok(exported.summary.kpis.sessions >= 1);
+
+    // Purge stored telemetry, verify cleared, then re-seed 1 batch for Chrome smoke test
+    const purgeRes = await fetch(`${baseUrl}/api/analytics-data`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer test-analytics-key',
+      },
+      body: JSON.stringify({ action: 'purge', beforeDays: 0 }),
+    });
+    assert.equal(purgeRes.status, 200);
+    const purged = await purgeRes.json();
+    assert.equal(purged.ok, true);
+    assert.ok(purged.deletedCount >= 1);
+
+    const afterPurgeRes = await fetch(`${baseUrl}/api/analytics-data?period=all&fresh=1`, {
+      headers: { Authorization: 'Bearer test-analytics-key' },
+    });
+    assert.equal(afterPurgeRes.status, 200);
+    const afterPurge = await afterPurgeRes.json();
+    assert.equal(afterPurge.kpis.sessions, 0);
+
+    const reseed = await fetch(`${baseUrl}/api/analytics-ingest`, {
+      method: 'POST',
+      headers: ingestHeaders,
+      body: JSON.stringify(sampleBatch('verify-sess-chrome')),
+    });
+    assert.equal(reseed.status, 204);
+  }
+
+  console.log('verify: API contract checks PASS (music + analytics)');
 
   // 2. Headless Chrome smoke verification against src/ + public/ + local API
   if (!chromeBin) {
@@ -785,14 +981,14 @@ try {
 
       await checkPage(
         '/index.html',
-        '({ work: document.querySelectorAll("#work-container .resume-item").length, piano: document.querySelectorAll("#piano-grid .music-item").length, prod: document.querySelectorAll("#production-list .custom-audio-player").length, books: document.querySelectorAll("#books-grid .book-card").length, main: Boolean(document.querySelector("main#main-content")) })',
+        '({ work: document.querySelectorAll("#work-container .resume-item").length, piano: document.querySelectorAll("#piano-grid .music-item").length, prod: document.querySelectorAll("#production-list .custom-audio-player").length, books: document.querySelectorAll("#books-grid .book-card").length, main: Boolean(document.querySelector("main#main")) })',
         (counts) => counts.work > 0 && counts.piano > 0 && counts.prod > 0 && counts.books > 0,
         (counts) => {
           assert.ok(counts.work > 0, `Expected work items, got ${JSON.stringify(counts)}`);
           assert.ok(counts.piano > 0, `Expected piano items, got ${JSON.stringify(counts)}`);
           assert.ok(counts.prod > 0, `Expected production players, got ${JSON.stringify(counts)}`);
           assert.ok(counts.books > 0, `Expected book cards, got ${JSON.stringify(counts)}`);
-          assert.ok(counts.main, 'Homepage must include <main id="main-content">');
+          assert.ok(counts.main, 'Homepage must include <main id="main">');
         },
         async () => {
           const beforePage = await evalValue('document.getElementById("piano-page-info")?.textContent?.trim() || ""');
@@ -836,8 +1032,8 @@ try {
           assert.ok(lightbox.naturalWidth > 0, `Expected non-broken lightbox image (naturalWidth > 0), got ${JSON.stringify(lightbox)}`);
           assert.match(
             lightbox.src,
-            /\/assets\/img\/montana_thumbnails\/.*\.webp/i,
-            `Expected local WebP fallback in lightbox, got ${lightbox.src}`,
+            /\/assets\/img\/montana_(?:full|thumbnails)\/.*\.webp/i,
+            `Expected local WebP in lightbox, got ${lightbox.src}`,
           );
           assert.equal(lightbox.counter, '1 / 18', `Expected #lightbox-counter "1 / 18", got "${lightbox.counter}"`);
 
@@ -889,11 +1085,11 @@ try {
               countText: document.getElementById('music-count')?.textContent?.trim() || '',
               rows: document.querySelectorAll('#music-list .music-archive-track').length,
             })`,
-            (state) => state.countText !== a11y.initialCount && state.countText.includes(' / ') && state.rows > 0,
+            (state) => state.countText !== a11y.initialCount && / of | \/ /.test(state.countText) && state.rows > 0,
             3000,
           );
           assert.ok(
-            filtered.countText.includes(' / ') && filtered.rows > 0,
+            / of | \/ /.test(filtered.countText) && filtered.rows > 0,
             `Expected search "${searchQuery}" to filter tracks, got ${JSON.stringify(filtered)} (initial: "${a11y.initialCount}")`,
           );
 
@@ -910,8 +1106,30 @@ try {
         },
       );
 
+      // Private analytics console: verify locked Auth Gate renders cleanly, then unlock against mock API
+      await checkPage(
+        '/analytics',
+        '({ gateVisible: !document.getElementById("auth-gate")?.hidden, consoleHidden: Boolean(document.getElementById("console-shell")?.hidden), hasInput: Boolean(document.getElementById("auth-key-input")) })',
+        (state) => state.gateVisible && state.consoleHidden && state.hasInput,
+        (state) => {
+          assert.ok(state.gateVisible && state.consoleHidden && state.hasInput, `Expected analytics auth gate, got ${JSON.stringify(state)}`);
+        },
+        async () => {
+          await evalValue('(() => { const input = document.getElementById("auth-key-input"); input.value = "test-analytics-key"; document.getElementById("auth-form").requestSubmit(); })()');
+          const unlocked = await pollValue(
+            '({ gateHidden: Boolean(document.getElementById("auth-gate")?.hidden), consoleVisible: !document.getElementById("console-shell")?.hidden, kpis: document.querySelectorAll("#kpi-grid .kpi-card").length, sessions: document.querySelectorAll("#sessions-tbody tr").length })',
+            (state) => state.gateHidden && state.consoleVisible && state.kpis > 0 && state.sessions > 0,
+            5000,
+          );
+          assert.ok(
+            unlocked?.gateHidden && unlocked?.consoleVisible && unlocked.kpis > 0 && unlocked.sessions > 0,
+            `Expected analytics console to unlock with KPIs and sessions, got ${JSON.stringify(unlocked)}`,
+          );
+        },
+      );
+
       ws.close();
-      console.log('verify: headless Chrome styled desktop+mobile smoke checks PASS (index, montana_gallery, yng-music)');
+      console.log('verify: headless Chrome styled desktop+mobile smoke checks PASS (index, montana_gallery, yng-music, analytics)');
     } finally {
       if (chrome.exitCode === null) {
         chrome.kill('SIGTERM');

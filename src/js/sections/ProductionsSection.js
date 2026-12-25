@@ -24,19 +24,22 @@ export function initProductionsSection() {
     pageInfo,
     renderItem: (track, index) => {
       const playerContainer = document.createElement('div');
-      const player = new AudioPlayer(playerContainer, {
-        title: track.title,
-        duration: track.duration,
-        url: `${s3BaseUrl}/${track.fileName}`
-      }, index);
+      const player = new AudioPlayer(
+        playerContainer,
+        {
+          title: track.title,
+          duration: track.duration,
+          url: `${s3BaseUrl}/${track.fileName}`,
+        },
+        index,
+      );
       renderedPlayers.push(player);
       return playerContainer;
     },
     onPageChange: () => {
-      // Clean up old players when page changes
-      currentPlayers.forEach(player => player.destroy());
+      currentPlayers.forEach((player) => player.destroy());
       currentPlayers = renderedPlayers;
       renderedPlayers = [];
-    }
+    },
   });
 }

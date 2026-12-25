@@ -1,11 +1,10 @@
 /**
  * Reusable Pagination Component
- * Eliminates duplicate pagination logic across piano, books, and productions
  */
 export class Pagination {
   constructor(options) {
-    this.data = Array.isArray(options.data) ? options.data : [];
-    this.itemsPerPage = Math.max(1, options.itemsPerPage || 3);
+    this.data = options.data;
+    this.itemsPerPage = options.itemsPerPage || 3;
     this.currentPage = 1;
     this.container = options.container;
     this.renderItem = options.renderItem;
@@ -42,15 +41,23 @@ export class Pagination {
 
   prev() {
     if (this.currentPage > 1) {
+      const wasFocused = document.activeElement === this.prevBtn;
       this.currentPage--;
       this.render();
+      if (wasFocused && this.prevBtn?.disabled && this.nextBtn && !this.nextBtn.disabled) {
+        this.nextBtn.focus();
+      }
     }
   }
 
   next() {
     if (this.currentPage < this.totalPages) {
+      const wasFocused = document.activeElement === this.nextBtn;
       this.currentPage++;
       this.render();
+      if (wasFocused && this.nextBtn?.disabled && this.prevBtn && !this.prevBtn.disabled) {
+        this.prevBtn.focus();
+      }
     }
   }
 
@@ -58,12 +65,14 @@ export class Pagination {
     if (!this.container) return;
 
     this.container.innerHTML = '';
+    const fragment = document.createDocumentFragment();
     this.pageData.forEach((item, index) => {
       const element = this.renderItem(item, this.startIndex + index);
       if (element) {
-        this.container.appendChild(element);
+        fragment.appendChild(element);
       }
     });
+    this.container.appendChild(fragment);
     this.updateControls();
 
     if (this.onPageChange) {
@@ -72,21 +81,19 @@ export class Pagination {
   }
 
   updateControls() {
-    const isEmpty = this.data.length === 0;
-    const totalPages = this.totalPages;
     if (this.pageInfo) {
-      this.pageInfo.textContent = `${this.currentPage} / ${totalPages}`;
+      this.pageInfo.textContent = `${this.currentPage} / ${this.totalPages}`;
     }
     if (this.prevBtn) {
-      this.prevBtn.disabled = isEmpty || totalPages <= 1 || this.currentPage <= 1;
+      this.prevBtn.disabled = this.currentPage <= 1;
     }
     if (this.nextBtn) {
-      this.nextBtn.disabled = isEmpty || totalPages <= 1 || this.currentPage >= totalPages;
+      this.nextBtn.disabled = this.currentPage >= this.totalPages;
     }
   }
 
   setData(newData) {
-    this.data = Array.isArray(newData) ? newData : [];
+    this.data = newData;
     this.currentPage = 1;
     this.render();
   }

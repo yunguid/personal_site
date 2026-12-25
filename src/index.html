@@ -1,152 +1,130 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Luke Young</title>
-    <meta name="description" content="Luke Young: NYC-based Computer Science engineer specializing in AI, creative technology, audio systems, and media workflows.">
-    <link rel="canonical" href="https://yng.sh/">
-    <meta name="theme-color" content="#00000d">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
-    <link rel="manifest" href="/manifest.webmanifest">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Luke Young">
-    <meta property="og:title" content="Luke Young">
-    <meta property="og:description" content="Luke Young: NYC-based Computer Science engineer specializing in AI, creative technology, audio systems, and media workflows.">
-    <meta property="og:url" content="https://yng.sh/">
-    <meta property="og:image" content="https://yng.sh/assets/img/headshot2.jpeg">
-    <meta property="og:image:alt" content="Portrait of Luke Young">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Luke Young">
-    <meta name="twitter:description" content="Luke Young: NYC-based Computer Science engineer specializing in AI, creative technology, audio systems, and media workflows.">
-    <meta name="twitter:image" content="https://yng.sh/assets/img/headshot2.jpeg">
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "Person",
-          "@id": "https://yng.sh/#person",
-          "name": "Luke Young",
-          "url": "https://yng.sh/",
-          "image": "https://yng.sh/assets/img/headshot2.jpeg",
-          "jobTitle": "Computer Science Engineer",
-          "sameAs": [
-            "https://github.com/yunguid",
-            "https://vangelis.yng.sh/"
-          ]
-        },
-        {
-          "@type": "WebSite",
-          "@id": "https://yng.sh/#website",
-          "url": "https://yng.sh/",
-          "name": "Luke Young",
-          "description": "Luke Young: NYC-based Computer Science engineer specializing in AI, creative technology, audio systems, and media workflows.",
-          "author": {
-            "@id": "https://yng.sh/#person"
-          }
-        }
-      ]
-    }
-    </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Luke Young</title>
+  <meta name="description" content="Luke Young is a New York-based Computer Science student at Georgetown University building AI systems, creative technology, and music.">
+  <link rel="canonical" href="https://yng.sh/">
+  <meta name="theme-color" content="#00000d">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Luke Young">
+  <meta property="og:description" content="New York-based Computer Science student at Georgetown University building AI systems, creative technology, and music.">
+  <meta property="og:url" content="https://yng.sh/">
+  <meta property="og:image" content="https://yng.sh/assets/img/headshot2.jpeg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Luke Young">
+  <meta name="twitter:description" content="New York-based Computer Science student at Georgetown University building AI systems, creative technology, and music.">
+  <meta name="twitter:image" content="https://yng.sh/assets/img/headshot2.jpeg">
 </head>
 <body>
-    <a class="skip-link" href="#main-content">Skip to content</a>
-    <canvas id="glcanvas" aria-hidden="true"></canvas>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <canvas id="glcanvas" aria-hidden="true"></canvas>
 
-    <div class="spacer">
-        <button type="button" class="scroll-arrow" aria-label="Scroll to content">
-            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M7 13l5 5 5-5M7 6l5 5 5-5"/>
-            </svg>
-        </button>
-    </div>
+  <div class="spacer">
+    <button type="button" class="fluid-toggle-btn" id="fluid-toggle-btn" data-paused="false">
+      <span class="fluid-toggle-label">
+        <span aria-hidden="true">Pause motion</span>
+        <span data-fluid-label>Pause motion</span>
+      </span>
+    </button>
+    <a href="#content" class="scroll-arrow" id="scroll-arrow" aria-label="Scroll to content">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7 13l5 5 5-5M7 6l5 5 5-5"/>
+      </svg>
+    </a>
+  </div>
 
-    <main id="main-content" class="content-container">
-        <div class="black-card">
-            <!-- Header -->
-            <header class="site-header">
-                <h1>Luke Young</h1>
-                <nav class="header-links" aria-label="Primary links">
-                    <a href="mailto:luke@yng.sh">Email</a>
-                    <a href="https://github.com/yunguid" target="_blank" rel="noopener noreferrer">GitHub</a>
-                    <a href="https://vangelis.yng.sh/" target="_blank" rel="noopener noreferrer">Synth</a>
-                </nav>
-            </header>
+  <main id="main" class="content-container">
+    <div id="content" class="black-card">
+      <!-- Header -->
+      <header class="site-header">
+        <h1>Luke Young</h1>
+        <nav class="header-links" aria-label="Primary">
+          <a href="mailto:luke@yng.sh">Email</a>
+          <a href="https://github.com/yunguid" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://vangelis.yng.sh/" target="_blank" rel="noopener noreferrer">Synth</a>
+        </nav>
+      </header>
 
-            <!-- About Section -->
-            <section id="about" class="section">
-                <h2 class="section-title">About</h2>
-                <div class="about-content">
-                    <p>NYC-based Computer Science student at Georgetown University, specializing in AI and creative technology. I have built GPU-accelerated transcription systems, AI video tools, and media workflows for production teams.</p>
-                    <p>Previously created AI-powered financial analytics tools at <a href="https://quikirr.com/" target="_blank" rel="noopener noreferrer" class="link">Quikirr</a>.</p>
-                    <p>Outside of work, I play piano, produce music, lift, and spend time outdoors. During the summer after my junior year, I took a trip to the Bob Marshall Wilderness in Montana. View the <a href="/montana_gallery" class="link">Montana wilderness photos</a>.</p>
-                </div>
-            </section>
-
-            <!-- Work Section -->
-            <section id="work" class="section">
-                <h2 class="section-title">Work</h2>
-                <div id="work-container"></div>
-            </section>
-
-            <!-- Music Section -->
-            <section id="music" class="section">
-                <h2 class="section-title"><a class="section-title-link" href="/yng-music" aria-label="Open YNG Music archive">Music</a></h2>
-                <p class="section-subtitle">Some recordings of me playing the piano.</p>
-
-                <div id="piano-grid" class="music-grid"></div>
-                <div class="pagination-controls">
-                    <button type="button" id="piano-prev-btn" class="nav-btn" aria-label="Previous piano recordings">
-                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-                    </button>
-                    <span id="piano-page-info" aria-live="polite"></span>
-                    <button type="button" id="piano-next-btn" class="nav-btn" aria-label="Next piano recordings">
-                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-                    </button>
-                </div>
-
-                <div class="productions-subsection">
-                    <h3>Productions</h3>
-                    <div id="production-list" class="production-grid"></div>
-                    <div class="pagination-controls">
-                        <button type="button" id="prod-prev-btn" class="nav-btn" aria-label="Previous productions">
-                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-                        </button>
-                        <span id="prod-page-info" aria-live="polite"></span>
-                        <button type="button" id="prod-next-btn" class="nav-btn" aria-label="Next productions">
-                            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-                        </button>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Books Section -->
-            <section id="books" class="section">
-                <h2 class="section-title">Books</h2>
-                <div id="books-grid" class="book-grid"></div>
-                <div class="pagination-controls">
-                    <button type="button" id="prev-btn" class="nav-btn" aria-label="Previous books">
-                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-                    </button>
-                    <span id="page-info" aria-live="polite"></span>
-                    <button type="button" id="next-btn" class="nav-btn" aria-label="Next books">
-                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-                    </button>
-                </div>
-            </section>
-
-            <footer class="site-footer">
-                &copy; 2026 Luke Young
-            </footer>
+      <!-- About Section -->
+      <section id="about" class="section" aria-labelledby="about-heading">
+        <h2 id="about-heading" class="section-title">About</h2>
+        <div class="about-content">
+          <p>NYC-based Computer Science student at Georgetown University, specializing in AI and creative technology. I have built GPU-accelerated transcription systems, AI video tools, and media workflows for production teams.</p>
+          <p>Previously created AI-powered financial analytics tools at <a href="https://quikirr.com/" target="_blank" rel="noopener noreferrer" class="link">Quikirr</a>.</p>
+          <p>Outside of work, I play piano, produce music, lift, and spend time outdoors. During the summer after my junior year, I took a trip to the Bob Marshall Wilderness in Montana. <a href="/montana_gallery.html" class="link">Bob Marshall Wilderness photos</a>.</p>
         </div>
-    </main>
+      </section>
 
-    <script type="module" src="/main.js"></script>
+      <!-- Work Section -->
+      <section id="work" class="section" aria-labelledby="work-heading">
+        <h2 id="work-heading" class="section-title">Work</h2>
+        <div id="work-container" class="work-list"></div>
+      </section>
 
-    <!-- GoatCounter Analytics -->
-    <script data-goatcounter="https://yunguid.goatcounter.com/count"
-            async src="https://gc.zgo.at/count.js"></script>
+      <!-- Music Section -->
+      <section id="music" class="section" aria-labelledby="music-heading">
+        <div class="section-title section-title-row">
+          <h2 id="music-heading">Music</h2>
+          <a class="section-archive-link" href="/yng-music"><span class="section-archive-text">archive</span> <span class="archive-arrow" aria-hidden="true">→</span></a>
+        </div>
+        <p class="section-subtitle">Some recordings of me playing the piano.</p>
+
+        <div id="piano-grid" class="music-grid"></div>
+        <div class="pagination-controls">
+          <button type="button" id="piano-prev-btn" class="nav-btn" aria-label="Previous piano recordings">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5"/></svg>
+          </button>
+          <span id="piano-page-info" class="page-info" aria-live="polite"></span>
+          <button type="button" id="piano-next-btn" class="nav-btn" aria-label="Next piano recordings">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+          </button>
+        </div>
+
+        <div class="productions-subsection">
+          <h3>Productions</h3>
+          <div id="production-list" class="production-grid"></div>
+          <div class="pagination-controls">
+            <button type="button" id="prod-prev-btn" class="nav-btn" aria-label="Previous productions">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5"/></svg>
+            </button>
+            <span id="prod-page-info" class="page-info" aria-live="polite"></span>
+            <button type="button" id="prod-next-btn" class="nav-btn" aria-label="Next productions">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Books Section -->
+      <section id="books" class="section" aria-labelledby="books-heading">
+        <h2 id="books-heading" class="section-title">Books</h2>
+        <div id="books-grid" class="book-grid"></div>
+        <div class="pagination-controls">
+          <button type="button" id="prev-btn" class="nav-btn" aria-label="Previous books">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5"/></svg>
+          </button>
+          <span id="page-info" class="page-info" aria-live="polite"></span>
+          <button type="button" id="next-btn" class="nav-btn" aria-label="Next books">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        &copy; 2026 Luke Young
+      </footer>
+    </div>
+  </main>
+
+  <script type="module" src="/main.js"></script>
+
+  <!-- GoatCounter Analytics -->
+  <script data-goatcounter="https://yunguid.goatcounter.com/count"
+          async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

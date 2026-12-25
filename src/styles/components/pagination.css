@@ -1,42 +1,74 @@
-/* Pagination Controls */
+/* Classic Monochrome Centered Pagination Controls */
+
 .pagination-controls {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 1.5rem;
-  margin-top: var(--spacing-lg);
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+}
+
+.page-info {
+  min-width: 3.5rem;
+  text-align: center;
   font-family: var(--font-mono);
-  font-size: 0.85rem;
-  opacity: 0.8;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
 }
 
 .nav-btn {
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: var(--color-ivory);
-  width: 32px;
-  height: 32px;
-  display: flex;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  cursor: pointer;
-  transition: all var(--transition-normal);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-border);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-primary);
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: background-color, color, box-shadow;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
 }
 
-.nav-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.4);
+/* Extend touch target to 44x44px */
+.nav-btn::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
 }
 
-.nav-btn:active:not(:disabled) {
-  background: rgba(255, 255, 255, 0.2);
-  transform: scale(0.95);
+.nav-btn svg {
+  flex-shrink: 0;
+}
+
+@media (hover: hover) {
+  .nav-btn:hover:not(:disabled) {
+    background-color: var(--color-bg-raised);
+    box-shadow: var(--shadow-border-hover);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-btn {
+    transition-property: scale, background-color, color, box-shadow;
+  }
+
+  .nav-btn:not(:disabled):not([aria-disabled="true"]):active {
+    scale: 0.96;
+  }
 }
 
 .nav-btn:disabled {
-  opacity: 0.3;
+  background-color: rgba(4, 6, 16, 0.56);
+  color: var(--color-text-disabled);
+  box-shadow: 0 0 0 1px rgba(255, 255, 240, 0.08);
   cursor: not-allowed;
-  border-color: rgba(255, 255, 255, 0.1);
 }

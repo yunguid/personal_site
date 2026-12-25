@@ -1,205 +1,378 @@
-/* iOS safe area support */
-@supports (padding: env(safe-area-inset-bottom)) {
-  .content-container {
-    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
-  }
-}
+/* Classic HTML Darkroom Homepage Layout */
 
-/* Spacer/Hero area */
+/* Opening full-viewport WebGL fluid canvas spacer (no z-index so fixed toggle is never trapped behind content scrim) */
 .spacer {
-  height: 100vh;
+  position: relative;
+  width: 100%;
+  min-height: 100svh;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding-bottom: var(--spacing-lg);
+  padding-bottom: var(--space-8);
   pointer-events: none;
 }
 
-.scroll-arrow {
-  background: transparent;
-  border: none;
-  padding: 0.5rem;
-  min-width: 44px;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  opacity: 0.75;
-  animation: bounce 2s infinite;
-  color: var(--color-ivory);
+/* Motion toggle placement on Home:
+   - Desktop >= 1120px: fixed cleanly inside wide empty right margin (zero overlap with 820px column)
+   - Below 1120px: anchored inside .spacer top-right in document flow so scrolling never covers prose or audio */
+.spacer .fluid-toggle-btn {
+  position: fixed;
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
   pointer-events: auto;
-  cursor: pointer;
-  transition: opacity var(--transition-normal);
 }
 
-.scroll-arrow:hover {
-  opacity: 1;
-}
-
-@keyframes bounce {
-  0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
-  40% { transform: translateY(-10px); }
-  60% { transform: translateY(-5px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .scroll-arrow {
-    animation: none;
+@media (max-width: 1119px) {
+  .spacer .fluid-toggle-btn {
+    position: absolute;
+    top: calc(var(--space-4) + env(safe-area-inset-top, 0px));
+    right: var(--container-gutter);
+    bottom: auto;
+    z-index: 2;
   }
 }
 
-/* Main content container */
-.content-container {
-  min-height: 100vh;
-  padding: var(--spacing-lg);
-  display: flex;
+.scroll-arrow {
+  pointer-events: auto;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  padding-bottom: 8rem;
+  border-radius: 50%;
+  color: var(--color-text-primary);
+  opacity: 0.68;
+  visibility: visible;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: opacity, visibility;
+  transition-duration: var(--duration-normal), 0s;
+  transition-timing-function: ease-out, linear;
+}
+
+.scroll-arrow.is-scrolled {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition-delay: 0s, var(--duration-normal);
+}
+
+@media (hover: hover) {
+  .scroll-arrow:hover {
+    opacity: 1;
+  }
+}
+
+@keyframes scroll-arrow-bounce {
+  0%, 20%, 50%, 80%, 100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-8px);
+  }
+  60% {
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-arrow {
+    transition-property: scale, opacity, visibility;
+    transition-duration: var(--duration-fast), var(--duration-normal), 0s;
+    transition-timing-function: ease-out, ease-out, linear;
+  }
+
+  .scroll-arrow.is-scrolled {
+    transition-delay: 0s, 0s, var(--duration-normal);
+  }
+
+  .scroll-arrow:not(.is-scrolled) {
+    animation: scroll-arrow-bounce 2.2s ease-in-out infinite;
+  }
+
+  .scroll-arrow:not(:disabled):not([aria-disabled="true"]):active {
+    scale: 0.96;
+  }
+}
+
+/* Main single-column content container with feathered reading scrim */
+.content-container {
   position: relative;
   z-index: 1;
-  /* Translucent scrim over the fixed fluid layer: keeps text readable while
-     the simulation stays visible from top to bottom. Fades in from the hero
-     so there is no hard seam where the content begins. */
-  background: linear-gradient(to bottom, rgba(2, 4, 10, 0), rgba(2, 4, 10, 0.45) 22rem);
+  width: 100%;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  padding-block-start: var(--space-8);
+  padding-block-end: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  padding-inline: var(--container-gutter);
+  background:
+    radial-gradient(
+      68% 54% at 50% 42%,
+      rgba(0, 0, 13, 0.42) 0%,
+      rgba(0, 0, 13, 0.22) 60%,
+      rgba(0, 0, 13, 0) 100%
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 13, 0) 0%,
+      rgba(0, 0, 13, 0.68) 4rem,
+      rgba(0, 0, 13, 0.78) 18rem
+    );
   pointer-events: none;
 }
 
 .black-card {
+  position: relative;
+  width: 100%;
+  max-width: var(--content-max);
   background: transparent;
-  backdrop-filter: none;
   border: none;
   border-radius: 0;
   padding: 0;
-  max-width: 900px;
-  width: 100%;
   box-shadow: none;
-  opacity: 1;
-  transform: none;
   pointer-events: auto;
+  min-width: 0;
+}
+
+/* Classic centered Header */
+.site-header {
+  margin-bottom: var(--space-12);
+  text-align: center;
+  padding-inline: var(--space-2);
+}
+
+.site-header h1 {
+  font-size: clamp(2.125rem, 4.5vw, 3rem);
+  line-height: 1.12;
+  margin-bottom: var(--space-4);
+  text-shadow: var(--text-shadow-lg);
+}
+
+.header-links {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2) var(--space-6);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-text-muted);
+  text-shadow: var(--text-shadow);
+}
+
+.header-links a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding-inline: 0.25rem;
+  border-radius: var(--radius-xs);
+  transition-property: color;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
+}
+
+.header-links a::after {
+  content: "";
+  position: absolute;
+  inset-block: -2px;
+  inset-inline: -6px;
+}
+
+@media (hover: hover) {
+  .header-links a:hover {
+    color: var(--color-text-primary);
+  }
 }
 
 /* Sections */
 .section {
-  margin-bottom: var(--spacing-xl);
+  margin-bottom: var(--space-16);
+}
+
+.section:last-of-type {
+  margin-bottom: var(--space-12);
 }
 
 .section-title {
+  font-family: var(--font-serif);
   font-size: 1.5rem;
-  border-bottom: 1px solid rgba(255, 255, 240, 0.3);
-  padding-bottom: var(--spacing-sm);
-  margin-bottom: var(--spacing-lg);
-  letter-spacing: 0.05em;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: 0.03em;
+  padding-bottom: 0.625rem;
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid rgba(255, 255, 240, 0.24);
   text-shadow: var(--text-shadow-lg);
 }
 
-.section-title-link,
-.section-title-link:hover,
-.section-title-link:focus,
-.section-title-link:focus-visible,
-.section-title-link:active,
-.section-title-link:visited {
-  color: inherit;
-  text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
+.section-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
 }
 
-.section-title-link:focus:not(:focus-visible) {
-  outline: none;
+.section-title-row h2 {
+  font-size: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+}
+
+/* Quiet understated archive link beside Music heading (single-segment text underline) */
+.section-archive-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding-inline: 0.25rem;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  color: var(--color-accent-text);
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition-property: color;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
+}
+
+/* Comfortable >= 40px touch area without bloating the heading rule */
+.section-archive-link::after {
+  content: "";
+  position: absolute;
+  inset-block: -10px;
+  inset-inline: -6px;
+}
+
+.section-archive-text {
+  text-decoration: underline;
+  text-decoration-color: rgba(165, 180, 252, 0.46);
+  text-decoration-thickness: 1px;
+  text-underline-position: from-font;
+  text-underline-offset: 0.22em;
+  transition-property: text-decoration-color;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
+}
+
+.archive-arrow {
+  display: inline-block;
+  transition-property: transform;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
+}
+
+@media (hover: hover) {
+  .section-archive-link:hover {
+    color: var(--color-accent-text-hover);
+  }
+
+  .section-archive-link:hover .section-archive-text {
+    text-decoration-color: var(--color-accent-text-hover);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .section-archive-link:hover .archive-arrow {
+    transform: translateX(2px);
+  }
 }
 
 .section-subtitle {
-  margin-bottom: 1.5rem;
-  opacity: 0.8;
-  font-weight: 300;
-}
-
-/* Header */
-.site-header {
-  margin-bottom: 2rem;
-  text-align: center;
-  padding: 0 0.5rem;
-}
-
-.site-header h1 {
-  font-size: 2.5rem;
-  margin-bottom: 1rem;
-}
-
-.header-links {
-  margin-top: 1.5rem;
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  gap: 1.5rem;
-  font-size: 0.875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.header-links a {
-  padding: 0.5rem 0;
-  opacity: 0.82;
-  transition: color var(--transition-normal), opacity var(--transition-normal);
-}
-
-.header-links a:hover {
-  color: white;
-  opacity: 1;
-}
-
-/* Footer */
-.site-footer {
-  text-align: center;
-  font-size: 0.875rem;
-  opacity: 0.75;
-  margin-top: 3rem;
-  font-family: var(--font-mono);
-}
-
-/* Resume Items */
-.resume-item {
-  margin-bottom: var(--spacing-lg);
+  margin-bottom: var(--space-5);
+  color: var(--color-text-secondary);
   text-shadow: var(--text-shadow);
-}
-
-.resume-role {
-  font-size: 1.1rem;
-  margin-bottom: var(--spacing-xs);
-}
-
-.resume-date {
-  font-size: 0.85rem;
-  opacity: 0.78;
-  margin-bottom: 0.75rem;
-  font-family: var(--font-mono);
-}
-
-.resume-desc {
-  font-size: 0.95rem;
-  line-height: 1.6;
-  opacity: 0.9;
 }
 
 /* About Section */
 .about-content {
-  line-height: 1.8;
-  opacity: 0.9;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 64ch;
+  color: var(--color-text-secondary);
   text-shadow: var(--text-shadow);
 }
 
-.about-content p {
-  margin-bottom: 0.5rem;
+/* Work / Resume Items */
+.work-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.resume-item {
+  text-shadow: var(--text-shadow);
+}
+
+.resume-role {
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.35;
+  margin-bottom: var(--space-1);
+  color: var(--color-text-primary);
+  overflow-wrap: break-word;
+}
+
+.resume-company-plain {
+  color: var(--color-text-primary);
+}
+
+.resume-company-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2rem;
+}
+
+.resume-company-link .external-icon {
+  flex-shrink: 0;
+  align-self: center;
+  transition-property: transform;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .resume-company-link:hover .external-icon {
+    transform: translate(1.5px, -1.5px);
+  }
+}
+
+.resume-date {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-2);
+}
+
+.resume-desc {
+  max-width: 64ch;
+  color: var(--color-text-secondary);
 }
 
 /* Productions subsection */
 .productions-subsection {
-  margin-top: 3rem;
+  margin-top: var(--space-10);
 }
 
 .productions-subsection h3 {
+  font-family: var(--font-serif);
   font-size: 1.25rem;
-  margin-bottom: 1.5rem;
-  font-weight: 300;
-  opacity: 0.8;
+  font-weight: 400;
+  line-height: 1.3;
+  margin-bottom: var(--space-5);
+  color: var(--color-text-secondary);
+  text-shadow: var(--text-shadow);
 }

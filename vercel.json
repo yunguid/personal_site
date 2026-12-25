@@ -3,7 +3,8 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/yng-music", "destination": "/yng-music.html" }
+    { "source": "/yng-music", "destination": "/yng-music.html" },
+    { "source": "/analytics", "destination": "/analytics.html" }
   ],
   "headers": [
     {
@@ -46,15 +47,18 @@
       ]
     },
     {
-      "source": "/analytics",
+      "source": "/analytics(.*)",
       "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "Cache-Control", "value": "no-store" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
       ]
     },
     {
-      "source": "/analytics.html",
+      "source": "/api/analytics-(.*)",
       "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "Cache-Control", "value": "no-store" }
       ]
     }
   ]

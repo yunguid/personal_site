@@ -1,0 +1,503 @@
+/* Montana Wilderness Gallery — Classic HTML Darkroom */
+@import './base/variables.css';
+@import './base/reset.css';
+@import './base/typography.css';
+@import './base/shell.css';
+
+/* Main container aligned cleanly to --container-max */
+.montana-main {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--container-gutter);
+  padding-block-start: clamp(1.5rem, 4vw, 3rem);
+  padding-block-end: var(--space-4);
+}
+
+/* Quiet classic back link aligned to the gallery container edge */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  min-height: 44px;
+  padding-inline: 0.5rem;
+  margin-inline-start: -0.5rem;
+  margin-block-end: var(--space-4);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  color: var(--color-text-muted);
+  transition-property: color;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
+}
+
+@media (hover: hover) {
+  .back-link:hover {
+    color: var(--color-text-primary);
+  }
+}
+
+/* Centered classic-HTML page header */
+.page-header {
+  text-align: center;
+  margin-block-end: clamp(2rem, 4.5vw, 3rem);
+}
+
+.page-header h1 {
+  margin: 0 0 var(--space-2) 0;
+  font-size: clamp(2.125rem, 4.5vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1.12;
+  text-shadow: var(--text-shadow-lg);
+}
+
+.page-subtitle {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+/* Balanced zero-orphan gallery grid for 18 photographs:
+   < 560px: 1 column (18 rows)
+   560px..959px: 2 columns (9 rows)
+   >= 960px: 3 columns (6 rows) */
+.gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 80dvh;
+}
+
+@media (min-width: 560px) {
+  .gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+}
+
+@media (min-width: 960px) {
+  .gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+}
+
+.gallery-item {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-bg-surface-solid);
+  color: inherit;
+  contain: layout paint;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: box-shadow;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
+}
+
+.gallery-item:not(:disabled):not([aria-disabled="true"]):active {
+  box-shadow: var(--shadow-border-active);
+}
+
+.gallery-item:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 3px;
+  box-shadow: var(--shadow-border-active);
+}
+
+.gallery-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  outline: 1px solid var(--color-image-outline);
+  outline-offset: -1px;
+  transition-property: opacity, outline-color;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
+}
+
+@media (hover: hover) {
+  .gallery-item:hover img {
+    outline-color: rgba(255, 255, 240, 0.26);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gallery-item {
+    transition-property: scale, box-shadow;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: ease-out;
+  }
+
+  .gallery-item:not(:disabled):not([aria-disabled="true"]):active {
+    scale: 0.96;
+  }
+
+  .gallery-item img {
+    transition-property: transform, opacity, outline-color;
+    transition-duration: 300ms;
+    transition-timing-function: var(--ease-out);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .gallery-item:hover img {
+    transform: scale(1.03);
+  }
+}
+
+.site-footer {
+  padding-block-end: calc(var(--space-10) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Native <dialog> lightbox */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: 100%;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition-property: opacity, display, overlay;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+.lightbox::backdrop {
+  background-color: rgba(0, 0, 13, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  transition-property: opacity, display, overlay;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+
+.lightbox[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  opacity: 1;
+  transition-duration: var(--duration-slow);
+}
+
+.lightbox[open]::backdrop {
+  opacity: 1;
+  transition-duration: var(--duration-slow);
+}
+
+@starting-style {
+  .lightbox[open] {
+    opacity: 0;
+  }
+
+  .lightbox[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Top bar: counter & close */
+.lightbox-topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block-start: calc(var(--space-3) + env(safe-area-inset-top, 0px));
+  padding-block-end: var(--space-2);
+  padding-inline-start: calc(var(--space-4) + env(safe-area-inset-left, 0px));
+  padding-inline-end: calc(var(--space-4) + env(safe-area-inset-right, 0px));
+}
+
+.lightbox-counter {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding-inline: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+  text-shadow: var(--text-shadow);
+}
+
+/* Stage: photograph centered inside safe gutters */
+.lightbox-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  width: 100%;
+  padding-block: var(--space-2);
+  padding-inline-start: calc(clamp(0.75rem, 5vw, 5.25rem) + env(safe-area-inset-left, 0px));
+  padding-inline-end: calc(clamp(0.75rem, 5vw, 5.25rem) + env(safe-area-inset-right, 0px));
+}
+
+.lightbox-media {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background-color: var(--color-bg-surface-solid);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lightbox-media {
+    scale: 0.99;
+    transition-property: scale;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: ease-out;
+  }
+
+  .lightbox[open] .lightbox-media {
+    scale: 1;
+    transition-duration: var(--duration-slow);
+    transition-timing-function: var(--ease-out);
+  }
+
+  @starting-style {
+    .lightbox[open] .lightbox-media {
+      scale: 0.98;
+    }
+  }
+}
+
+.lightbox-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(8px);
+  transform: scale(1.04);
+  pointer-events: none;
+  opacity: 1;
+  transition-property: opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
+}
+
+.lightbox-media[data-loading="false"] .lightbox-preview {
+  opacity: 0;
+}
+
+.lightbox-img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100dvh - 10.5rem);
+  object-fit: contain;
+  border-radius: inherit;
+  outline: 1px solid var(--color-image-outline);
+  outline-offset: -1px;
+  opacity: 0;
+  transition-property: opacity;
+  transition-duration: 180ms;
+  transition-timing-function: ease-out;
+}
+
+.lightbox-media[data-loading="false"] .lightbox-img {
+  opacity: 1;
+}
+
+/* Frosted circular controls (>= 44x44px hit targets, legible over bright snow/sky) */
+.lightbox-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  box-shadow: 0 0 0 1px rgba(255, 255, 240, 0.18), 0 4px 16px rgba(0, 0, 0, 0.48);
+  background-color: rgba(5, 7, 18, 0.80);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--color-text-primary);
+  flex-shrink: 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: background-color, box-shadow, color;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
+}
+
+.lightbox-btn svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.lightbox-prev svg {
+  transform: translateX(-1px);
+}
+
+.lightbox-next svg {
+  transform: translateX(1px);
+}
+
+.lightbox-btn:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 3px;
+  box-shadow: var(--shadow-border-active);
+}
+
+.lightbox-btn:not(:disabled):not([aria-disabled="true"]):active {
+  background-color: rgba(16, 20, 38, 0.94);
+}
+
+@media (hover: hover) {
+  .lightbox-btn:hover {
+    background-color: rgba(12, 16, 32, 0.92);
+    box-shadow: 0 0 0 1px rgba(255, 255, 240, 0.34), 0 6px 20px rgba(0, 0, 0, 0.58);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lightbox-btn {
+    transition-property: scale, background-color, box-shadow, color;
+  }
+
+  .lightbox-btn:not(:disabled):not([aria-disabled="true"]):active {
+    scale: 0.96;
+  }
+}
+
+/* Desktop & landscape: prev/next float cleanly inside side gutters */
+.lightbox-prev,
+.lightbox-next {
+  position: fixed;
+  top: 50%;
+  z-index: 3;
+  translate: 0 -50%;
+}
+
+.lightbox-prev {
+  left: calc(var(--space-4) + env(safe-area-inset-left, 0px));
+}
+
+.lightbox-next {
+  right: calc(var(--space-4) + env(safe-area-inset-right, 0px));
+}
+
+/* Footer caption bar */
+.lightbox-footer {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block-start: var(--space-2);
+  padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  padding-inline-start: calc(var(--space-4) + env(safe-area-inset-left, 0px));
+  padding-inline-end: calc(var(--space-4) + env(safe-area-inset-right, 0px));
+  text-align: center;
+}
+
+.lightbox-caption {
+  margin: 0;
+  max-width: 58ch;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.lightbox-nav-row {
+  display: contents;
+}
+
+/* Compact upright mobile: dock prev/next cleanly below caption so zero buttons overlap narrow photos */
+@media (max-width: 639px) and (min-height: 480px) {
+  .lightbox-stage {
+    padding-inline-start: calc(var(--space-3) + env(safe-area-inset-left, 0px));
+    padding-inline-end: calc(var(--space-3) + env(safe-area-inset-right, 0px));
+  }
+
+  .lightbox-img {
+    max-width: 100%;
+    max-height: calc(100dvh - 14rem);
+  }
+
+  .lightbox-nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-6);
+  }
+
+  .lightbox-prev,
+  .lightbox-next {
+    position: static;
+    translate: none;
+  }
+}
+
+/* Compact landscape mobile (e.g. 844x390): maximize image height */
+@media (max-height: 479px) {
+  .lightbox-topbar {
+    padding-block-start: calc(var(--space-2) + env(safe-area-inset-top, 0px));
+    padding-block-end: var(--space-1);
+  }
+
+  .lightbox-stage {
+    padding-block: var(--space-1);
+    padding-inline-start: calc(4.25rem + env(safe-area-inset-left, 0px));
+    padding-inline-end: calc(4.25rem + env(safe-area-inset-right, 0px));
+  }
+
+  .lightbox-img {
+    max-height: calc(100dvh - 6.75rem);
+  }
+
+  .lightbox-footer {
+    padding-block-start: var(--space-1);
+    padding-block-end: calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .lightbox-caption {
+    font-size: 0.875rem;
+  }
+}

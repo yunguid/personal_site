@@ -3,311 +3,76 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Montana - Luke Young</title>
-    <meta name="description" content="Photos by Luke Young from a backpacking trip in the Bob Marshall Wilderness in Montana.">
-    <link rel="canonical" href="https://yng.sh/montana_gallery">
+    <title>Montana · Luke Young</title>
+    <meta name="description" content="Eighteen photographs from the Bob Marshall Wilderness in Montana by Luke Young.">
+    <link rel="canonical" href="https://yng.sh/montana_gallery.html">
     <meta name="theme-color" content="#00000d">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="preload" as="image" href="/assets/img/montana_thumbnails/400/FullSizeRender%20(1).webp" imagesrcset="/assets/img/montana_thumbnails/320/FullSizeRender%20(1).webp 320w, /assets/img/montana_thumbnails/400/FullSizeRender%20(1).webp 400w, /assets/img/montana_thumbnails/640/FullSizeRender%20(1).webp 640w" imagesizes="(max-width: 768px) calc(50vw - 1.25rem), min(25vw, 340px)" type="image/webp" fetchpriority="high">
+    <link rel="preload" as="image" href="/assets/img/montana_thumbnails/400/FullSizeRender%20(1).webp" imagesrcset="/assets/img/montana_thumbnails/320/FullSizeRender%20(1).webp 320w, /assets/img/montana_thumbnails/400/FullSizeRender%20(1).webp 400w, /assets/img/montana_thumbnails/640/FullSizeRender%20(1).webp 640w" imagesizes="(max-width: 559px) calc(100vw - 2rem), (max-width: 959px) calc(50vw - 2.25rem), 328px" type="image/webp" fetchpriority="high">
+    <link rel="stylesheet" href="/styles/montana.css">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Luke Young">
-    <meta property="og:title" content="Montana Gallery - Luke Young">
-    <meta property="og:description" content="Photos by Luke Young from a backpacking trip in the Bob Marshall Wilderness in Montana.">
-    <meta property="og:url" content="https://yng.sh/montana_gallery">
-    <meta property="og:image" content="https://yng.sh/assets/img/montana_thumbnails/640/FullSizeRender%20(1).webp">
-    <meta property="og:image:alt" content="Bob Marshall Wilderness in Montana">
+    <meta property="og:title" content="Montana · Luke Young">
+    <meta property="og:description" content="Photos from the Bob Marshall Wilderness in Montana.">
+    <meta property="og:url" content="https://yng.sh/montana_gallery.html">
+    <meta property="og:image" content="https://yng.sh/assets/img/montana_full/IMG_0812.webp">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Montana Gallery - Luke Young">
-    <meta name="twitter:description" content="Photos by Luke Young from a backpacking trip in the Bob Marshall Wilderness in Montana.">
-    <meta name="twitter:image" content="https://yng.sh/assets/img/montana_thumbnails/640/FullSizeRender%20(1).webp">
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "ImageGallery",
-      "name": "Montana - Bob Marshall Wilderness",
-      "description": "Photos by Luke Young from a backpacking trip in the Bob Marshall Wilderness in Montana.",
-      "url": "https://yng.sh/montana_gallery",
-      "author": {
-        "@type": "Person",
-        "name": "Luke Young",
-        "url": "https://yng.sh/"
-      }
-    }
-    </script>
-    <style>
-        :root {
-            --color-ivory: #FFFFF0;
-            --color-indigo-light: #a5b4fc;
-            --font-sans: "Times New Roman", Times, Georgia, serif;
-            --font-serif: "Times New Roman", Times, Georgia, serif;
-            --font-mono: "Courier New", Courier, monospace;
-        }
-
-        * { box-sizing: border-box; }
-
-        :focus-visible {
-            outline: 2px solid var(--color-indigo-light);
-            outline-offset: 3px;
-        }
-
-        body, html {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            background-color: #00000d;
-            color: var(--color-ivory);
-            font-family: var(--font-sans);
-            overflow-x: hidden;
-        }
-
-        .content-container {
-            position: relative;
-            z-index: 1;
-            min-height: 100vh;
-            padding: 2rem;
-            padding-top: 4rem;
-        }
-
-        .back-link {
-            display: inline-block;
-            color: var(--color-ivory);
-            text-decoration: none;
-            opacity: 0.82;
-            font-size: 0.9rem;
-            margin-bottom: 2rem;
-            transition: opacity 0.2s;
-        }
-
-        .back-link:hover {
-            opacity: 1;
-        }
-
-        .page-header {
-            text-align: center;
-            margin-bottom: 3rem;
-        }
-
-        .page-header h1 {
-            font-family: var(--font-serif);
-            font-size: 2.5rem;
-            font-weight: 400;
-            margin: 0 0 0.5rem 0;
-            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
-        }
-
-        .page-header p {
-            opacity: 0.82;
-            margin: 0;
-            font-size: 1rem;
-        }
-
-        .gallery {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 1rem;
-            max-width: 1400px;
-            min-height: 72rem;
-            margin: 0 auto;
-        }
-
-        .gallery-item {
-            width: 100%;
-            aspect-ratio: 4/3;
-            overflow: hidden;
-            padding: 0;
-            border: 0;
-            border-radius: 6px;
-            cursor: pointer;
-            background: rgba(0, 0, 0, 0.3);
-            color: inherit;
-            contain: layout paint;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-
-        .gallery-item:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-        }
-
-        .gallery-item img {
-            display: block;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition: transform 0.3s;
-        }
-
-        .gallery-item:hover img {
-            transform: scale(1.05);
-        }
-
-        /* Lightbox */
-        #lightbox {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.95);
-            border: none;
-            padding: 0;
-            max-width: 100%;
-            max-height: 100%;
-            z-index: 1000;
-        }
-
-        #lightbox::backdrop {
-            background: rgba(0, 0, 0, 0.95);
-        }
-
-        #lightbox[open] {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        #lightbox img {
-            max-width: 90vw;
-            max-height: 85vh;
-            object-fit: contain;
-        }
-
-        .lightbox-btn {
-            position: absolute;
-            width: 48px;
-            height: 48px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(0, 0, 13, 0.72);
-            border: 1px solid rgba(255, 255, 240, 0.22);
-            border-radius: 50%;
-            color: var(--color-ivory);
-            font-size: 1.75rem;
-            line-height: 1;
-            cursor: pointer;
-            opacity: 0.9;
-            padding: 0;
-            touch-action: manipulation;
-            transition: opacity 0.2s, background-color 0.2s, border-color 0.2s;
-        }
-
-        .lightbox-btn:hover {
-            opacity: 1;
-            background: rgba(0, 0, 13, 0.9);
-            border-color: rgba(255, 255, 240, 0.45);
-        }
-
-        .lightbox-btn:focus-visible {
-            opacity: 1;
-            outline: 2px solid var(--color-indigo-light);
-            outline-offset: 3px;
-        }
-
-        .lightbox-close {
-            top: 1rem;
-            right: 1rem;
-            font-size: 2rem;
-        }
-
-        .lightbox-prev {
-            left: 1rem;
-            top: 50%;
-            transform: translateY(-50%);
-        }
-
-        .lightbox-next {
-            right: 1rem;
-            top: 50%;
-            transform: translateY(-50%);
-        }
-
-        .lightbox-counter {
-            position: absolute;
-            bottom: 1.25rem;
-            left: 50%;
-            transform: translateX(-50%);
-            padding: 0.35rem 0.85rem;
-            border-radius: 999px;
-            background: rgba(0, 0, 13, 0.72);
-            border: 1px solid rgba(255, 255, 240, 0.2);
-            color: var(--color-ivory);
-            font-family: var(--font-mono);
-            font-size: 0.85rem;
-            letter-spacing: 0.04em;
-        }
-
-        .footer {
-            text-align: center;
-            padding: 3rem 0;
-            opacity: 0.75;
-            font-size: 0.875rem;
-            font-family: var(--font-mono);
-        }
-
-        @media (max-width: 767px) {
-            .content-container {
-                padding: 1rem;
-                padding-top: 2rem;
-            }
-
-            .page-header h1 {
-                font-size: 2rem;
-            }
-
-            .gallery {
-                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-                gap: 0.5rem;
-            }
-
-            .lightbox-btn {
-                width: 44px;
-                height: 44px;
-                font-size: 1.5rem;
-            }
-
-            .lightbox-close {
-                font-size: 1.75rem;
-            }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .gallery-item,
-            .gallery-item img,
-            .gallery-item:hover,
-            .gallery-item:hover img {
-                transition: none;
-                transform: none;
-            }
-        }
-    </style>
 </head>
 <body>
-    <main class="content-container">
-        <a href="/" class="back-link">← Back to Home</a>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <main id="main" class="montana-main">
+        <a href="/" class="back-link">
+            <span aria-hidden="true">←</span>
+            <span>Back to Home</span>
+        </a>
 
         <header class="page-header">
             <h1>Montana</h1>
-            <p>Photos from the Bob Marshall Wilderness</p>
+            <p class="page-subtitle">Photos from the Bob Marshall Wilderness</p>
         </header>
 
-        <div class="gallery" id="gallery">
-            <!-- Images loaded via JS -->
-        </div>
-
-        <footer class="footer">
-            &copy; 2026 Luke Young
-        </footer>
+        <section aria-label="Montana wilderness photographs">
+            <div class="gallery" id="gallery"></div>
+        </section>
     </main>
 
-    <dialog id="lightbox" aria-label="Photo lightbox">
-        <img id="lightbox-img" alt="" decoding="async">
-        <button type="button" class="lightbox-btn lightbox-close" aria-label="Close">×</button>
-        <button type="button" class="lightbox-btn lightbox-prev" aria-label="Previous">‹</button>
-        <button type="button" class="lightbox-btn lightbox-next" aria-label="Next">›</button>
-        <div id="lightbox-counter" class="lightbox-counter" aria-live="polite"></div>
+    <footer class="site-footer">&copy; 2026 Luke Young</footer>
+
+    <dialog id="lightbox" class="lightbox" aria-label="Montana photograph viewer">
+        <div class="lightbox-topbar">
+            <p id="lightbox-counter" class="lightbox-counter tabular-nums" aria-hidden="true">1 / 18</p>
+            <button type="button" class="lightbox-btn lightbox-close" aria-label="Close photograph viewer">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <path d="M6 6l12 12M18 6 6 18"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="lightbox-stage" id="lightbox-stage">
+            <div class="lightbox-media" id="lightbox-media" data-loading="true">
+                <img id="lightbox-preview" class="lightbox-preview" alt="" aria-hidden="true" width="640" height="480" decoding="async">
+                <img id="lightbox-img" class="lightbox-img" alt="" width="1600" height="1200" decoding="async">
+            </div>
+        </div>
+
+        <div class="lightbox-footer">
+            <p id="lightbox-caption" class="lightbox-caption"></p>
+            <div class="lightbox-nav-row">
+                <button type="button" class="lightbox-btn lightbox-prev" aria-label="Previous photograph">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                        <path d="M15 6l-6 6 6 6"/>
+                    </svg>
+                </button>
+                <button type="button" class="lightbox-btn lightbox-next" aria-label="Next photograph">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                        <path d="M9 6l6 6-6 6"/>
+                    </svg>
+                </button>
+            </div>
+            <div id="lightbox-status" class="sr-only" role="status" aria-live="polite"></div>
+        </div>
     </dialog>
 
     <script type="module" src="/montana.js"></script>

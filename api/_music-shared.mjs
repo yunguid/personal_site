@@ -453,6 +453,7 @@ export async function readCatalog(options = {}) {
   } = options;
   let catalog;
   let etag = null;
+  let fromS3 = false;
 
   try {
     const object = await s3.send(new GetObjectCommand({
@@ -461,6 +462,7 @@ export async function readCatalog(options = {}) {
     }));
     catalog = sanitizeCatalog(JSON.parse(await object.Body.transformToString()));
     etag = object.ETag || null;
+    fromS3 = true;
   } catch (error) {
     if (isNotFoundError(error) || allowStaticFallback) {
       catalog = sanitizeCatalog(staticCatalog);
@@ -469,7 +471,7 @@ export async function readCatalog(options = {}) {
     }
   }
 
-  const tracks = backfillUploadedAt
+  const tracks = fromS3 && backfillUploadedAt
     ? await tracksWithUploadedAt(catalog.tracks || [])
     : (catalog.tracks || []);
 
@@ -546,7 +548,7 @@ function sanitizeCatalog(catalog) {
 }
 
 async function tracksWithUploadedAt(tracks) {
-  if (tracks.every(track => track.uploadedAt)) return tracks;
+  if (!tracks.some(track => !track.uploadedAt && track.s3Key)) return tracks;
 
   try {
     const uploadedAtByKey = await listUploadedAtByKey();

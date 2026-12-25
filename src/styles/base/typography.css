@@ -1,58 +1,77 @@
-:focus-visible {
-  outline: 2px solid var(--color-indigo-light);
-  outline-offset: 3px;
-}
-
-.skip-link {
-  position: fixed;
-  top: 0.75rem;
-  left: 0.75rem;
-  z-index: 1000;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 1px solid var(--color-indigo-light);
-  border-radius: 999px;
-  background: #00000d;
-  color: var(--color-ivory);
-  font-size: 0.875rem;
-  line-height: 1.2;
-  text-decoration: none;
-}
-
-.skip-link:focus,
-.skip-link:focus-visible {
-  width: auto;
-  height: auto;
+h1 {
   margin: 0;
-  padding: 0.55rem 1rem;
-  overflow: visible;
-  clip-path: none;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
-}
-
-h1, h2, h3 {
   font-family: var(--font-serif);
   font-weight: 400;
+  line-height: 1.12;
+  text-wrap: balance;
+  color: var(--color-text-primary);
+}
+
+h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  line-height: 1.25;
+  text-wrap: balance;
+  color: var(--color-text-primary);
+}
+
+h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  line-height: 1.35;
+  text-wrap: balance;
+  color: var(--color-text-primary);
+}
+
+p {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.65;
+  text-wrap: pretty;
 }
 
 .ivory-text {
-  color: var(--color-ivory);
+  color: var(--color-text-primary);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-stack {
+  display: inline-grid;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-stack > span {
+  grid-area: 1 / 1;
+  justify-self: end;
+}
+
+.timer-stack > [aria-hidden="true"] {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .link {
-  color: var(--color-indigo-light);
+  color: var(--color-accent-text);
   text-decoration: underline;
-  text-decoration-color: rgba(165, 180, 252, 0.72);
+  text-decoration-color: rgba(165, 180, 252, 0.58);
+  text-decoration-thickness: 1px;
+  text-underline-position: from-font;
   text-underline-offset: 0.16em;
-  transition: color var(--transition-normal), text-decoration-color var(--transition-normal);
+  border-radius: 2px;
+  transition-property: color, text-decoration-color;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
 }
 
-.link:hover {
-  color: var(--color-indigo-lighter);
-  text-decoration-color: var(--color-indigo-lighter);
+@media (hover: hover) {
+  .link:hover {
+    color: var(--color-accent-text-hover);
+    text-decoration-color: var(--color-accent-text-hover);
+  }
 }

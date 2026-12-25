@@ -3,9 +3,16 @@
  */
 const shaderCaches = new WeakMap();
 
-// After a context restore every cached shader object is invalid.
+// After a context restore or teardown every cached shader object is cleared.
 export function clearShaderCache(gl) {
-  shaderCaches.delete(gl);
+  if (!gl) return;
+  const cache = shaderCaches.get(gl);
+  if (cache) {
+    for (const shader of cache.values()) {
+      gl.deleteShader(shader);
+    }
+    shaderCaches.delete(gl);
+  }
 }
 
 export class Program {
@@ -28,7 +35,8 @@ export class Program {
 
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       const log = gl.getProgramInfoLog(program);
-      console.error("Program Link Error:", log);
+      gl.deleteProgram(program);
+      console.error('Program Link Error:', log);
       throw new Error(`Program link failed: ${log}`);
     }
     return program;
@@ -51,7 +59,7 @@ export class Program {
     gl.compileShader(shader);
 
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      console.error("Shader Compile Error:", gl.getShaderInfoLog(shader));
+      console.error('Shader Compile Error:', gl.getShaderInfoLog(shader));
       gl.deleteShader(shader);
       return null;
     }
@@ -64,13 +72,22 @@ export class Program {
     const uniforms = {};
     const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < count; i++) {
-      const name = gl.getActiveUniform(program, i).name;
-      uniforms[name] = gl.getUniformLocation(program, name);
+      const info = gl.getActiveUniform(program, i);
+      if (info) {
+        uniforms[info.name] = gl.getUniformLocation(program, info.name);
+      }
     }
     return uniforms;
   }
 
   bind() {
     this.gl.useProgram(this.program);
+  }
+
+  dispose() {
+    if (this.program) {
+      this.gl.deleteProgram(this.program);
+      this.program = null;
+    }
   }
 }

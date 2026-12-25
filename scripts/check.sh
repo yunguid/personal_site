@@ -68,14 +68,16 @@ for (const rel of jsonPaths) {
 }
 
 function checkLocalRef(ref, baseDirs, context) {
-  if (!ref || ref.startsWith('http://') || ref.startsWith('https://') || ref.startsWith('//') || ref.startsWith('mailto:') || ref.startsWith('#') || ref === '/yng-music') {
+  if (!ref || ref.startsWith('http://') || ref.startsWith('https://') || ref.startsWith('//') || ref.startsWith('mailto:') || ref.startsWith('#')) {
+    return;
+  }
+  if (ref === '/yng-music') {
+    assert.ok(existsSync(join(rootDir, 'src/yng-music.html')), `${context}: missing src/yng-music.html for /yng-music`);
     return;
   }
   const clean = decodeURIComponent(ref.split('?')[0].split('#')[0]).replace(/^\/+/, '');
-  const candidates = [clean];
-  if (clean === 'montana_gallery') {
-    candidates.push('montana_gallery.html');
-  }
+  if (!clean) return;
+  const candidates = clean.includes('.') ? [clean] : [clean, `${clean}.html`];
   const found = candidates.some(target =>
     baseDirs.some(dir => existsSync(resolve(rootDir, dir, target))),
   );
@@ -94,6 +96,7 @@ const htmlSpecs = [
   { file: 'src/index.html', baseDirs: ['src', 'public'] },
   { file: 'src/montana_gallery.html', baseDirs: ['src', 'public'] },
   { file: 'src/yng-music.html', baseDirs: ['src', 'public'] },
+  { file: 'src/analytics.html', baseDirs: ['src', 'public'] },
   { file: 'index.html', baseDirs: ['.', 'public'] },
   { file: 'montana_gallery.html', baseDirs: ['.', 'public'] },
 ];
@@ -182,16 +185,38 @@ for (const match of shaderImports) {
   assert.ok(existsSync(shaderPath), `src/js/webgl/FluidSimulation.js: missing shader ${match[1]}`);
 }
 
-// Verify every Montana gallery entry has 320/400/640 WebP thumbnails
+// Verify vercel.json enforces X-Robots-Tag noindex and Cache-Control no-store on analytics routes
+const vercelConfig = JSON.parse(readFileSync(join(rootDir, 'vercel.json'), 'utf8'));
+assert.ok(Array.isArray(vercelConfig.headers), 'vercel.json: headers array required');
+for (const expectedPrefix of ['/analytics', '/api/analytics-']) {
+  const rule = vercelConfig.headers.find(h => typeof h.source === 'string' && h.source.startsWith(expectedPrefix));
+  assert.ok(rule, `vercel.json: missing header rule for ${expectedPrefix}*`);
+  const headers = rule.headers || [];
+  const robotsHeader = headers.find(h => String(h.key || '').toLowerCase() === 'x-robots-tag');
+  assert.ok(robotsHeader && /\bnoindex\b/i.test(robotsHeader.value || ''), `vercel.json: ${expectedPrefix}* missing X-Robots-Tag noindex header`);
+  const cacheHeader = headers.find(h => String(h.key || '').toLowerCase() === 'cache-control');
+  assert.ok(cacheHeader && /\bno-store\b/i.test(cacheHeader.value || ''), `vercel.json: ${expectedPrefix}* missing Cache-Control no-store header`);
+}
+
+// Verify public/images.json entries exist in public/
+const imagesManifest = JSON.parse(readFileSync(join(rootDir, 'public/images.json'), 'utf8'));
+assert.ok(Array.isArray(imagesManifest) && imagesManifest.length > 0, 'public/images.json must be a non-empty array');
+for (const entry of imagesManifest) {
+  checkLocalRef(entry, ['public'], 'public/images.json');
+}
+
+// Verify every Montana gallery entry has 320/400/640 WebP thumbnails and full-size WebP
 const montanaJs = readFileSync(join(rootDir, 'src/montana.js'), 'utf8');
 const listMatch = montanaJs.match(/const imageNames = \[([\s\S]*?)\];/);
 assert.ok(listMatch, 'src/montana.js: imageNames array not found');
-for (const match of listMatch[1].matchAll(/'([^']+)'/g)) {
+for (const match of listMatch[1].matchAll(/['"]([^'"]+)['"]/g)) {
   const webp = match[1].replace(/\.jpe?g$/i, '.webp');
   for (const size of ['320', '400', '640']) {
     const thumbPath = join(rootDir, 'public/assets/img/montana_thumbnails', size, webp);
     assert.ok(existsSync(thumbPath), `Missing Montana thumbnail: public/assets/img/montana_thumbnails/${size}/${webp}`);
   }
+  const fullPath = join(rootDir, 'public/assets/img/montana_full', webp);
+  assert.ok(existsSync(fullPath), `Missing Montana full WebP: public/assets/img/montana_full/${webp}`);
 }
 
 // Verify fallback music artwork WebPs exist (never multi-MB PNGs)
