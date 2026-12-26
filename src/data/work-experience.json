@@ -1,9 +1,16 @@
 [
   {
+    "role": "Software Engineer",
+    "company": "Quikirr",
+    "url": "https://quikirr.com/",
+    "dates": "Oct 2025 – Present",
+    "description": "Back full time, building AI tools in Excel and PowerPoint for private equity analysts, including the engine that reads and checks company financial statements."
+  },
+  {
     "role": "AI Software Engineer",
     "company": "Catalyst Operations & Analytics",
     "url": "https://www.catalystops.com/",
-    "dates": "Jan 2025 – Present",
+    "dates": "Jan 2025 – Jan 2026",
     "description": "Built large-scale AI products for government and defense clients: air-gapped bulk processing of audio and documents in many languages, live transcription and translation, and media processing tools."
   },
   {
