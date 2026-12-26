@@ -32,8 +32,28 @@ p {
   text-wrap: pretty;
 }
 
+.ivory-text {
+  color: var(--color-text-primary);
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.timer-stack {
+  display: inline-grid;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-stack > span {
+  grid-area: 1 / 1;
+  justify-self: end;
+}
+
+.timer-stack > [aria-hidden="true"] {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .link {

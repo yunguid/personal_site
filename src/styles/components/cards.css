@@ -1,0 +1,104 @@
+/* Classic Darkroom Cards: Piano and Productions */
+
+/* The lists turn pages. All pages of a list lie in one place, so it has the height of the tallest one, and all its cards
+   have one size. That keeps the cards, the buttons and what follows where they are. */
+.music-grid,
+.production-grid {
+  --columns: 2;
+  display: grid;
+}
+
+.sheet {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--space-4);
+}
+
+.sheet:not(.is-open) {
+  visibility: hidden;
+}
+
+/* Piano */
+.music-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 100%;
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-border);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-primary);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: background-color, box-shadow;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
+}
+
+.music-item-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.music-item-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--color-text-primary);
+  overflow-wrap: break-word;
+}
+
+.piano-external-icon {
+  flex-shrink: 0;
+  margin-top: 0.25rem;
+  color: var(--color-text-muted);
+  transition-property: transform, color;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
+}
+
+.music-item-meta {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  overflow-wrap: break-word;
+}
+
+@media (hover: hover) {
+  .music-item:hover {
+    background-color: var(--color-bg-raised);
+    box-shadow: var(--shadow-border-hover);
+  }
+
+  .music-item:hover .piano-external-icon {
+    color: var(--color-accent-text);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .music-item:hover .piano-external-icon {
+    transform: translate(1.5px, -1.5px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .music-item {
+    transition-property: scale, background-color, box-shadow;
+  }
+
+  .music-item:active {
+    scale: 0.985;
+  }
+}
