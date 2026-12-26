@@ -1,4 +1,4 @@
-// Luke's own view: every song, to play, to star and to add to. The page loads this only when the stroke in the clock is pressed.
+// Luke's own view: every song, to play, to star and to add to. It opens behind the stroke in the clock.
 import '../../styles/components/owner-list.css';
 
 export const VIEW_KEY = 'yngMusicKey'; // music-page.js asks for it too
@@ -107,10 +107,11 @@ function makeView({ word, place, player, onChange, key, songs }) {
   };
   player.onChange(mark);
   mark();
-  list.addEventListener('click', ({ target }) => {
+  list.addEventListener('click', ({ target, detail }) => {
     const row = target.closest('li');
     if (!row?.song) return;
     if (target.closest('.owner-star')) star(row);
+    else if (detail > 1) return; // The second press of a double click.
     else if (row.song.id === player.current()?.id) player.toggle();
     else player.play(row.song, rows().filter((other) => !other.hidden).map((other) => other.song));
   });
@@ -127,7 +128,7 @@ function makeView({ word, place, player, onChange, key, songs }) {
       try {
         const answer = await api('favorites', { 'x-yng-key': key }, 'PUT', { id: song.id, starred, wave });
         row.saved = starred;
-        song.wave ||= wave;
+        if (wave) Object.assign(song, { wave, loud: null }); // Its disc and its groove are drawn anew.
         onChange(answer.songs);
       } catch {
         if (song.starred === starred) setStar(row, saved);
@@ -233,6 +234,7 @@ export async function api(name, headers, method = 'GET', body) {
     method,
     headers: { 'Content-Type': 'application/json', ...headers },
     body: body && JSON.stringify(body),
+    signal: AbortSignal.timeout?.(15_000), // One request without an answer would hold up all the stars after it.
   });
   const answer = await response.json().catch(() => ({}));
   if (!response.ok) throw Object.assign(new Error(answer.error || 'Not possible now.'), { status: response.status });
@@ -269,10 +271,10 @@ function ask(word, { label, numeric = false, known = '' }, attempt) {
         if (over) return; // Escape was faster than the answer.
         if (error.status === 401) input.value = '';
         status.textContent = error.status === 401 ? 'No.' : 'Try again.';
+        input.readOnly = false; // Before the focus, or an iPhone brings no keyboard.
         show();
       } finally {
         word.removeAttribute('aria-busy');
-        input.readOnly = false;
       }
     };
     input.addEventListener('keydown', (event) => {

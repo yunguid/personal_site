@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { endpoint, getHeader, readCatalog, readFavorites, starredSongs } from './_music-shared.mjs';
 
 // When the storage fails, the CDN goes on with the last good answer for a day.
-const CACHE_CONTROL = 'public, max-age=0, s-maxage=60, stale-while-revalidate=300, stale-if-error=86400';
+const CACHE_CONTROL = 'public, max-age=0, s-maxage=60, stale-if-error=86400';
 
 const withoutWeakMark = (etag) => etag.trim().replace(/^W\//, '');
 

@@ -11,9 +11,11 @@
       {
         "protocol": "https",
         "hostname": "yng-music-archive.s3.us-east-1.amazonaws.com",
-        "pathname": "^/tracks/render-project/artwork/.*$"
+        "pathname": "^/tracks/render-project/artwork/.*$",
+        "search": ""
       }
-    ]
+    ],
+    "localPatterns": []
   },
   "redirects": [
     { "source": "/yng-music{/}?", "destination": "/music", "permanent": true }

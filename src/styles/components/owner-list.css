@@ -86,7 +86,7 @@ button[aria-busy="true"],
   --star: 1.0625rem;
   --top: 0.75rem; /* The space above what stays at the top of the window. */
   max-width: 27rem;
-  padding-block: var(--top) 8rem; /* The last songs stay clear of a player at the bottom of the window. */
+  padding-block: var(--top);
   color: var(--color-text-secondary);
   font-size: 1.125rem;
   line-height: 1.35;
@@ -217,7 +217,7 @@ button[aria-busy="true"],
     #owner-view [type="search"] {
       position: sticky;
       top: var(--top);
-      clip-path: inset(-100vmax -100vmax 0);
+      clip-path: inset(-100vmax -100vmax -1.5rem);
       animation: owner-ground linear both;
       animation-timeline: --owner;
       animation-range: exit-crossing 0px exit-crossing var(--top);
@@ -227,12 +227,12 @@ button[aria-busy="true"],
 
 @keyframes owner-ground {
   from {
-    box-shadow: 0 0 0 100vmax transparent;
+    box-shadow: 0 -100vmax 1.5rem 100vmax transparent;
   }
 
   to {
     background: var(--color-bg-page);
-    box-shadow: 0 0 0 100vmax var(--color-bg-page);
+    box-shadow: 0 -100vmax 1.5rem 100vmax var(--color-bg-page);
   }
 }
 

@@ -1,5 +1,6 @@
 import './styles/music-page.css';
 import { picture } from './js/music/disc.js';
+import { openOwner } from './js/music/owner.js';
 import { createPlayer } from './js/music/player.js';
 import { createTurntable } from './js/music/turntable.js';
 
@@ -23,7 +24,10 @@ function isLuke() {
   }
 }
 
-const turntable = createTurntable(document.getElementById('turntable'), player, (song) => rows.get(song.id)?.firstChild, (part) => {
+// Luke's own view hides the list. Then no disc has a place in it.
+const slotOf = (song) => (list.clientWidth ? rows.get(song.id)?.firstChild : null);
+
+const turntable = createTurntable(document.getElementById('turntable'), player, slotOf, (part) => {
   fluid?.push(player.push());
   rows.get(player.current()?.id)?.style.setProperty('--part', part.toFixed(3));
 });
@@ -47,6 +51,7 @@ function row(song) {
 
 /** A wide window shows the names in four columns, and in fewer when the letters are set larger. */
 function arrange() {
+  if (!list.clientWidth) return; // hidden behind Luke's own view
   const letter = parseFloat(getComputedStyle(document.documentElement).fontSize);
   const columns = Math.min(4, Math.max(1, Math.floor(list.clientWidth / (9 * letter))));
   main.style.setProperty('--rows', Math.ceil(songs.length / columns));
@@ -64,8 +69,8 @@ function fill(starred) {
 }
 
 async function load() {
-  // The CDN can hold an old list for some minutes. Luke sees his changes at once.
-  const answer = await fetch(`/api/music-catalog${isLuke() ? `?now=${Date.now()}` : ''}`);
+  // The CDN can hold an old list for a minute. Luke sees his changes at once.
+  const answer = await fetch(`/api/music-catalog${isLuke() ? `?now=${Date.now()}` : ''}`, { signal: AbortSignal.timeout?.(15_000) });
   if (!answer.ok) throw new Error(`The list answered ${answer.status}`);
   fill((await answer.json()).songs);
 }
@@ -87,7 +92,7 @@ const songAt = (event) => songs.find((song) => song.id === event.target.closest?
 
 list.addEventListener('click', (event) => {
   const song = songAt(event);
-  if (!song) return;
+  if (!song || event.detail > 1) return; // the second press of a double click
   if (song.id === player.current().id) player.toggle();
   else player.play(song, songs);
 });
@@ -108,7 +113,7 @@ document.getElementById('next').addEventListener('click', () => player.step(1));
 toggle.addEventListener('click', () => player.toggle());
 
 // After a press with the mouse the keys belong to the page again: space pauses, and does not press the last name once more.
-main.addEventListener('click', (event) => { if (event.detail) event.target.closest('button')?.blur(); });
+main.addEventListener('click', (event) => { if (event.detail) document.activeElement?.closest('button, a')?.blur(); });
 
 // Back to where the visitor was on this site. Everyone else lands at the music on the home page, which is the address of the link.
 document.getElementById('back').addEventListener('click', (event) => {
@@ -121,27 +126,30 @@ document.getElementById('back').addEventListener('click', (event) => {
 // The stroke in the clock leads to Luke's own view.
 const word = document.getElementById('key-word');
 word.addEventListener('click', async () => {
-  const { openOwner } = await import('./js/music/owner.js');
   await openOwner({ word, place: document.getElementById('owner'), player, onChange: fill });
   if (isLuke()) letReorder();
 });
 
 let ordering = null;
 function letReorder() {
-  ordering ??= import('./js/music/reorder.js').then(({ reorder }) => reorder(list, () => songs, fill));
+  ordering ??= import('./js/music/reorder.js')
+    .then(({ reorder }) => reorder(list, () => songs, fill))
+    .catch(() => { ordering = null; }); // the line was down, and the next look at his view tries again
 }
 if (isLuke()) letReorder();
 
-/** Plays the song before or after this one. The list and the focus follow. */
+/** Plays the song before or after the one that plays, or the one whose name has the focus. The list and the focus follow. */
 function walk(by) {
-  player.step(by);
-  const button = rows.get(player.current()?.id);
-  if (list.contains(document.activeElement)) button?.focus();
+  const at = songs.findIndex((song) => song.id === document.activeElement?.dataset.id);
+  if (at < 0) player.step(by);
+  else player.play(songs[(at + by + songs.length) % songs.length], songs);
+  const button = rows.get(player.current().id);
+  if (at >= 0) button.focus();
   button?.scrollIntoView({ block: 'nearest' });
 }
 
 const KEYS = {
-  ' ': () => player.toggle(),
+  ' ': (event) => event.repeat || player.toggle(),
   ArrowRight: () => player.seek(player.audio.currentTime + 5),
   ArrowLeft: () => player.seek(player.audio.currentTime - 5),
   ArrowDown: () => walk(1),
@@ -155,7 +163,7 @@ document.addEventListener('keydown', (event) => {
   const scrolls = document.documentElement.scrollHeight > innerHeight + 1;
   if (/Up|Down/.test(event.key) && scrolls && !list.contains(document.activeElement)) return;
   event.preventDefault();
-  KEYS[event.key]();
+  KEYS[event.key](event);
 });
 
 load()

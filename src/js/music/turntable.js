@@ -1,9 +1,7 @@
 /** The large disc: it carries the song that plays, shows the one under the pointer, and its rim is the way through the song. */
-import { loudness, picture, smooth } from './disc.js';
+import { cover, loudness, picture, smooth } from './disc.js';
 
 const TURN = Math.PI * 2;
-const DIM = 'rgba(255, 255, 240, .44)';
-const BRIGHT = '#fffff0';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -20,7 +18,8 @@ export function createTurntable(root, player, slotOf, onFrame) {
   let angle = 0;
   let speed = 0;
   let held = null; // where the hand holds the needle, 0 to 1
-  let bright = -1; // the groove is bright up to this degree, -1 asks for a new drawing
+  let grip = null; // where a finger touched the rim, until its first move tells what it wants
+  let drawn = -1; // the part of the groove that was bright in the last drawing, -1 asks for a new one
   let said = ''; // what the clock shows
   let last = 0;
   let frame = 0;
@@ -44,6 +43,7 @@ export function createTurntable(root, player, slotOf, onFrame) {
 
   /** The disc on the plate goes back to its place in the list. Without a place, or with reduced motion, it fades. */
   function takeOff(disc, slot) {
+    if (document.hidden) return disc.remove(); // behind another tab no animation ends
     const now = over(disc.getBoundingClientRect());
     const home = slot && !calm.matches ? over(slot.getBoundingClientRect()) : now;
     const duration = home === now ? 200 : 460;
@@ -58,14 +58,20 @@ export function createTurntable(root, player, slotOf, onFrame) {
 
   /** Puts a song on the turntable. Its disc comes from the list, or from under the pointer. */
   function show(next) {
-    if (next === song) return;
+    if (next === song && next.loud) return; // a song that was just measured comes on again, with its own groove
     const start = guest?.song === next ? guest.disc : slotOf(next);
     const from = record && start && !calm.matches ? over(start.getBoundingClientRect()) : null;
     if (record) takeOff(record, slotOf(song));
     peek(null);
     record = lay(next, 'record');
     if (from) record.animate([{ transform: from }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.3, .1, .1, 1)' });
-    else record.animate({ opacity: [0, 1] }, song ? 200 : 600);
+    else {
+      const fade = record.animate({ opacity: [0, 1] }, song ? 200 : 600);
+      if (!song && next.art) { // the first cover has to come over the line before it can fade in
+        fade.pause();
+        Object.assign(new Image(), { src: cover(next, 160) }).decode().catch(() => {}).then(() => fade.play());
+      }
+    }
     // One degree of smoothing keeps steep steps from filling the space between the lines
     morph = { from: wave, to: smooth(loudness(next), 1), at: song && !calm.matches ? performance.now() : 0 };
     song = next;
@@ -80,40 +86,40 @@ export function createTurntable(root, player, slotOf, onFrame) {
     if (guest?.song === next) return;
     const old = guest?.disc;
     old?.animate({ opacity: 0 }, { duration: 140, fill: 'forwards' }).finished.then(() => old.remove());
-    guest = next && next !== song ? { song: next, disc: lay(next, 'guest') } : null;
+    guest = next && next.id !== song?.id ? { song: next, disc: lay(next, 'guest') } : null;
     guest?.disc.animate(calm.matches ? { opacity: [0, 1] } : { opacity: [0, 1], scale: [0.86, 1] }, { duration: 200, easing: 'cubic-bezier(.2, .8, .2, 1)' });
   }
 
-  /** Cuts the lines of the groove from one degree to another. Loud passages push them outwards. */
-  function cut(from, to, ink) {
+  /** Cuts the lines of the groove. Loud passages push them outwards, and the part that was heard is bright. */
+  function cut(part) {
     const R = groove.width / 2;
     const lines = Math.round((R * 0.19) / (4.4 * devicePixelRatio)) || 1;
-    pen.strokeStyle = ink;
+    pen.clearRect(0, 0, 2 * R, 2 * R);
+    pen.strokeStyle = '#fffff0';
     pen.lineWidth = Math.max(1, Math.min(devicePixelRatio, R / 260));
     pen.beginPath();
     for (let k = 1; k <= lines; k += 1) {
-      for (let at = from, next; at !== undefined; at = next) {
-        const i = Math.floor(at);
-        const loud = wave[i % 360] + (wave[(i + 1) % 360] - wave[i % 360]) * (at - i);
+      const points = Array.from(wave, (loud, i) => {
         const r = R * (0.8 + 0.195 * (k / (lines + 1)) ** (2.1 - 1.7 * loud));
-        const a = (at / 360 - 0.25) * TURN;
-        pen[at === from ? 'moveTo' : 'lineTo'](R + Math.cos(a) * r, R + Math.sin(a) * r);
-        next = at < to ? Math.min(to, i + 1) : undefined;
-      }
+        const a = (i / 360 - 0.25) * TURN;
+        return [R + Math.cos(a) * r, R + Math.sin(a) * r];
+      });
+      // Each degree bends the line, and the line passes between the degrees. So it has no corners.
+      points.forEach(([x, y], i) => {
+        const [nextX, nextY] = points[(i + 1) % 360];
+        if (!i) pen.moveTo((x + points[359][0]) / 2, (y + points[359][1]) / 2);
+        pen.quadraticCurveTo(x, y, (x + nextX) / 2, (y + nextY) / 2);
+      });
     }
     pen.stroke();
-  }
-
-  /** What was heard is bright. Each frame only adds the piece since the last one. */
-  function paint(degree) {
-    if (bright < 0 || degree < bright) {
-      pen.clearRect(0, 0, groove.width, groove.width);
-      cut(0, 360, DIM);
-      bright = 0;
-    }
-    if (degree - bright < 0.2) return;
-    cut(Math.max(0, bright - 0.2), degree, BRIGHT);
-    bright = degree;
+    // What was not heard yet keeps 44 % of the light
+    pen.globalCompositeOperation = 'destination-out';
+    pen.fillStyle = 'rgba(0, 0, 0, .56)';
+    pen.beginPath();
+    pen.moveTo(R, R);
+    pen.arc(R, R, R, (part - 0.25) * TURN, 0.75 * TURN);
+    pen.fill();
+    pen.globalCompositeOperation = 'source-over';
   }
 
   function tick(now) {
@@ -127,14 +133,15 @@ export function createTurntable(root, player, slotOf, onFrame) {
       const t = Math.min(1, (now - morph.at) / 700);
       wave = t < 1 ? morph.from.map((v, i) => v + (morph.to[i] - v) * (1 - (1 - t) ** 3)) : morph.to;
       if (t === 1) morph = null;
-      bright = -1;
+      drawn = -1;
     }
-    const part = held ?? (player.seconds ? player.audio.currentTime / player.seconds : 0);
+    const part = held ?? (player.seconds ? Math.min(1, player.audio.currentTime / player.seconds) : 0);
     needle.style.rotate = `${part * 360}deg`;
-    paint(part * 360);
+    if (drawn < 0 || Math.abs(part - drawn) > 0.0005) cut(drawn = part);
     const times = player.failed ? ['did not load', ''] : [clock(part * player.seconds), clock(player.seconds)];
     if (said !== times.join()) {
       said = times.join();
+      time.role = player.failed ? 'alert' : null; // a screen reader says this once, and not the clock each second
       [heard.textContent, whole.textContent] = times;
       stroke.hidden = player.failed;
       if (document.activeElement !== seek) tellSlider(); // a slider that speaks each second is a nuisance
@@ -156,6 +163,7 @@ export function createTurntable(root, player, slotOf, onFrame) {
     player.seek(seek.value * player.seconds);
     tellSlider();
   });
+  seek.addEventListener('keydown', tellSlider); // the arrows go on from where the song is now
 
   /** The place in the song under the hand, 0 to 1. */
   const under = (event) => {
@@ -166,6 +174,7 @@ export function createTurntable(root, player, slotOf, onFrame) {
     if (event.button || !song || event.target === press) return;
     platter.setPointerCapture(event.pointerId);
     held = under(event);
+    grip = event;
     wake();
   });
   platter.addEventListener('pointermove', (event) => {
@@ -180,6 +189,17 @@ export function createTurntable(root, player, slotOf, onFrame) {
     if (!player.playing) player.toggle(); // the needle is down, so it plays
   });
   platter.addEventListener('pointercancel', () => { held = null; });
+  // A finger that follows the rim keeps the needle. One that goes across it scrolls the page, and the browser sends pointercancel.
+  platter.addEventListener('touchmove', (event) => {
+    if (held === null) return;
+    if (grip) {
+      const [{ clientX, clientY }] = event.touches;
+      const way = Math.atan2(clientY - grip.clientY, clientX - grip.clientX) - (under(grip) - 0.25) * TURN; // 0 is outwards
+      if (Math.abs(Math.cos(way)) > 0.7) return;
+      grip = null;
+    }
+    event.preventDefault();
+  }, { passive: false });
   press.addEventListener('click', () => player.toggle());
 
   /** On a phone the names come up under the turntable and the disc makes room for them. It is always the largest circle
@@ -202,14 +222,14 @@ export function createTurntable(root, player, slotOf, onFrame) {
     const radius = Math.min(R, ...corners.map(([x, y]) => (x * x + (top + y) ** 2) / (2 * Math.max(1, top + y))));
     platter.style.scale = stacked ? radius / R : 1;
     root.style.setProperty('--shift', stacked ? `${top - rest}px` : 0);
-    root.style.setProperty('--shade', Math.min(1, (rest - top) / 48));
+    root.style.setProperty('--shade', Math.min(1, Math.max(0, scrollY) / 48));
   }
   addEventListener('scroll', squeeze, { passive: true });
 
   new ResizeObserver(() => {
     squeeze();
     groove.width = groove.height = Math.round(platter.offsetWidth * devicePixelRatio);
-    bright = -1;
+    drawn = -1;
     wake();
   }).observe(platter);
 

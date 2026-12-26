@@ -44,13 +44,23 @@ export function createPlayer() {
     if (!audio.captureStream) return;
     if (!ears) {
       const context = new AudioContext();
-      ears = { context, node: new AnalyserNode(context, { fftSize: 1024, smoothingTimeConstant: 0.5, minDecibels: -60, maxDecibels: -12 }), bins: new Uint8Array(4) };
+      ears = { context, stream: audio.captureStream(), node: new AnalyserNode(context, { fftSize: 1024, smoothingTimeConstant: 0.5, minDecibels: -60, maxDecibels: -12 }), bins: new Uint8Array(4) };
     }
+    if (!ears.stream.getTracks().length) return; // after the Back button, until the next song
     ears.source?.disconnect();
-    ears.source = ears.context.createMediaStreamSource(audio.captureStream());
+    ears.source = ears.context.createMediaStreamSource(ears.stream);
     ears.source.connect(ears.node);
     ears.of = song;
   }
+
+  /** Each loading adds a track to the stream. With an open one Chrome does not keep the page for the Back button. */
+  function deafen() {
+    if (!ears) return;
+    for (const track of ears.stream.getTracks()) { track.stop(); ears.stream.removeTrack(track); }
+    ears.of = null;
+  }
+  audio.addEventListener('emptied', deafen);
+  window.addEventListener('pagehide', deafen);
 
   const player = {
     audio,
@@ -68,7 +78,7 @@ export function createPlayer() {
       tell();
     },
     play(next, from = list) {
-      if (next !== song) {
+      if (next !== song || audio.ended) { // Safari can stay silent when it only starts the same song again
         leave();
         last = 0;
         audio.src = next.url;
@@ -116,7 +126,7 @@ export function createPlayer() {
   audio.addEventListener('ended', () => follow(3));
   audio.addEventListener('error', () => {
     // The list passes over a missing file, but stops when the line is down. A song that was pressed says that it did not load.
-    if (spares) return follow(spares - 1);
+    if (spares && navigator.onLine) return follow(spares - 1);
     failed = true;
     tell();
   });
@@ -131,10 +141,20 @@ export function createPlayer() {
   });
   window.addEventListener('pagehide', leave);
 
-  /** The line is back, or somebody looks again: a song that got stuck goes on where it was. */
-  const resume = () => { if (last && !audio.paused && audio.readyState < 3) start(); };
+  /** The line is back, or somebody looks again: a song that got stuck or did not load goes on where it was. */
+  const stuck = () => last && !audio.paused && audio.readyState < 3;
+  const resume = () => { if (failed || stuck()) start(); };
   window.addEventListener('online', resume);
-  document.addEventListener('visibilitychange', resume);
+  document.addEventListener('visibilitychange', () => document.hidden || resume());
+  // No event tells the end of a short break. So when nothing has come for three seconds, ask until the file answers.
+  let asking = 0;
+  const ask = () => {
+    clearTimeout(asking);
+    asking = setTimeout(() => {
+      if (stuck()) fetch(song.url, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout?.(5000) }).then(resume, ask);
+    }, 3000);
+  };
+  for (const event of ['waiting', 'progress']) audio.addEventListener(event, ask);
 
   const say = (name, fn) => { try { session?.setActionHandler(name, fn); } catch { /* an older browser does not know this one */ } };
   say('play', start);

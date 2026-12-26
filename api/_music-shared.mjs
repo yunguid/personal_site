@@ -23,7 +23,8 @@ const MP3 = { extension: 'mp3', types: ['audio/mpeg', 'audio/mp3'] };
 const WAV = { extension: 'wav', types: ['audio/wav', 'audio/wave', 'audio/x-wav', 'audio/vnd.wave'] };
 const FORMATS = { '.mp3': MP3, '.wav': WAV, '.wave': WAV };
 
-const s3 = new S3Client({ region: REGION });
+// Without these limits, one request that S3 never answers would hold the page up for as long as Vercel lets a function run.
+const s3 = new S3Client({ region: REGION, requestHandler: { connectionTimeout: 2000, socketTimeout: 4000 } });
 
 // Requests and answers
 

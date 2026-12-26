@@ -19,8 +19,8 @@ which loaded a WAV completely before the first note.
 - The list passes over a missing file. A song that was pressed says "did not
   load", and the next press tries again.
 - When the line breaks in the middle of a song, Chrome asks again by itself.
-  Safari does not. There a press on play, the return of the line or a return to
-  the page loads the song again at the same place.
+  Safari does not. So the page asks every three seconds whether the file answers,
+  and then loads the song again at the same place.
 
 Measured on 2026-12-26 from the press to the first sound, with four WAV and
 three MP3 files: 0.15 to 0.6 s in Chrome on a fast line and at 20 Mbit/s, 0.3 to
@@ -191,7 +191,7 @@ This list describes the page before it was rebuilt on 2026-12-26.
 ### Recent changes (2026-12-26)
 
 - Rebuilt YNG Music as one turntable and a list of names. The page's own script is
-  5.8 KB and its style 4.1 KB after gzip.
+  9.1 KB and its style 5.2 KB after gzip, with Luke's own view.
 - A song without a cover is drawn from its loudness, so the six fallback pictures
   are gone.
 - The fluid behind the music page follows the low end of the song. With reduced

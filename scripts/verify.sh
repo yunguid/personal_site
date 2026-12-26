@@ -333,7 +333,8 @@ try {
         wave: null,
       })),
     });
-    assert.match(visitor.headers.get('cache-control'), /s-maxage=60\b.*stale-if-error=/);
+    // With stale-while-revalidate here, the first visitor after a new star would still get the old list.
+    assert.match(visitor.headers.get('cache-control'), /s-maxage=60, stale-if-error=/);
     const etag = visitor.headers.get('etag');
     const head = await call('catalog', { method: 'HEAD' });
     assert.deepEqual([head.status, head.text, head.headers.get('etag')], [200, '', etag]);
@@ -827,6 +828,29 @@ try {
           assert.equal(state.word, 'BUTTON', 'Expected the stroke in the clock to be a button');
         },
         async () => {
+          // With many songs, on a phone on its side: the way back must not lie over the time.
+          await evalValue('document.getElementById("songs").append(...Array.from({ length: 60 }, () => document.querySelector("#songs li").cloneNode(true)))');
+          await setViewport(844, 390);
+          const gap = await evalValue(`(() => {
+            scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
+            return document.querySelector('#back').getBoundingClientRect().top - document.querySelector('.clock').getBoundingClientRect().bottom;
+          })()`);
+          assert.ok(gap > 0, `The way back lies ${-gap}px over the time of the song`);
+
+          // The disc fills half of a phone. A finger that starts there must scroll the page.
+          await setViewport(390, 844, true);
+          await evalValue('scrollTo({ top: 0, behavior: "instant" })');
+          await cdp('Input.synthesizeScrollGesture', { x: 195, y: 190, yDistance: -200, gestureSourceType: 'touch' });
+          assert.ok(await evalValue('scrollY') > 0, 'A finger that starts on the disc must scroll the page');
+          await evalValue('[...document.querySelectorAll("#songs li")].slice(-60).forEach((row) => row.remove())');
+          await setViewport(1280, 800);
+
+          // An iPhone brings no keyboard to a field that is read-only when it gets the focus.
+          await evalValue(`(() => {
+            const { focus } = HTMLInputElement.prototype;
+            HTMLInputElement.prototype.focus = function () { window.lockedAtFocus = this.readOnly; focus.call(this); };
+          })()`);
+
           const send = async (number, expression, isReady) => {
             await pollValue('Boolean(document.querySelector(".owner-key input"))', Boolean);
             await evalValue(`(() => {
@@ -838,6 +862,7 @@ try {
           };
           await evalValue('document.getElementById("key-word").click()');
           assert.equal(await send('1', 'document.querySelector(".owner-key [role=status]").textContent', Boolean), 'No.');
+          assert.equal(await evalValue('window.lockedAtFocus'), false, 'After a wrong number the field must take letters again before it gets the focus');
           const refused = events.findIndex(({ params }) => params?.response?.status === 401);
           events.splice(refused, 1); // This one was wanted, any other is a fault.
 
