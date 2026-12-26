@@ -3,24 +3,28 @@
     "role": "AI Software Engineer",
     "company": "Catalyst Operations & Analytics",
     "url": "https://www.catalystops.com/",
-    "dates": "Jan 2025 – Present"
+    "dates": "Jan 2025 – Present",
+    "description": "Built large-scale AI products for government and defense clients: air-gapped bulk processing of audio and documents in many languages, live transcription and translation, and media processing tools."
   },
   {
     "role": "Software Engineer Intern",
     "company": "Quikirr",
     "url": "https://quikirr.com/",
-    "dates": "May 2024 – Sep 2024"
+    "dates": "May 2024 – Sep 2024",
+    "description": "Joined as the first engineer to build due diligence tools for private equity and investment banking."
   },
   {
     "role": "Lead Developer (Contract)",
     "company": "Allumare",
     "url": "https://www.allumare.io/",
-    "dates": "May 2024 – Sep 2024"
+    "dates": "May 2024 – Sep 2024",
+    "description": "Built an AI-assisted audio visualization platform that makes videos from audio."
   },
   {
     "role": "Software Engineer Intern",
     "company": "Jackpine Technologies",
     "url": null,
-    "dates": "Jun 2023 – Aug 2023"
+    "dates": "Jun 2023 – Aug 2023",
+    "description": "Automated QA testing for Windows and Linux and migrated cloud assets."
   }
 ]

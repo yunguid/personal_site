@@ -19,6 +19,7 @@ export function initWorkSection() {
     item.innerHTML = `
       <h3 class="resume-role">${job.role} – ${companyMarkup}</h3>
       <div class="resume-date tabular-nums">${job.dates}</div>
+      <p class="resume-desc">${job.description}</p>
     `;
 
     fragment.appendChild(item);
