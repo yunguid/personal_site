@@ -1,0 +1,242 @@
+/* Luke's own view: every song in one plain list, and the small field for his number. owner.js brings it along. */
+
+.owner-open #songs,
+#owner-view li[hidden] {
+  display: none;
+}
+
+/* The number, in the running text where the word was */
+
+button[aria-busy="true"],
+.owner-key input:read-only {
+  opacity: 0.64;
+}
+
+.owner-key input {
+  width: 3.5em;
+  padding: 0;
+  font-size: max(1em, 16px); /* iOS zooms in on smaller type. */
+  line-height: 1.2;
+  -webkit-text-security: disc;
+}
+
+.owner-key [role="status"]:not(:empty) {
+  margin-inline-start: 0.4em;
+  color: var(--color-text-primary);
+}
+
+.owner-key input,
+#owner-view [type="search"] {
+  border: solid transparent;
+  border-width: 1px 0;
+  border-block-end-color: var(--color-border-strong);
+  border-radius: 0;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.owner-key input:focus-visible,
+#owner-view [type="search"]:focus-visible {
+  outline: 0;
+  border-block-end-color: var(--color-text-primary);
+}
+
+/* The view. An id, because a page that styles the buttons of its #main would win against a class. */
+
+.owner {
+  container-type: inline-size;
+}
+
+.owner:focus {
+  outline: 0;
+}
+
+#owner-view {
+  --row: 2.125rem;
+  --star: 1.0625rem;
+  --top: 0.75rem; /* The space above what stays at the top of the window. */
+  max-width: 27rem;
+  padding-block: var(--top) 8rem; /* The last songs stay clear of a player at the bottom of the window. */
+  color: var(--color-text-secondary);
+  font-size: 1.125rem;
+  line-height: 1.35;
+  text-shadow: var(--text-shadow);
+}
+
+#owner-view button,
+#owner-view [type="search"] {
+  min-height: var(--row);
+  padding: 0;
+}
+
+#owner-view button {
+  border: 0;
+  background: none;
+  text-align: start;
+  touch-action: manipulation;
+}
+
+#owner-view [type="search"] {
+  width: 100%;
+}
+
+#owner-view ::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+#owner-view ::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke='%23fffff0' stroke-opacity='.82' stroke-width='1.2'%3E%3Cpath d='m3 3 10 10M13 3 3 13'/%3E%3C/svg%3E");
+  cursor: pointer;
+}
+
+#owner-view .owner-tools [aria-pressed="true"] {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+/* The place to press a star is as wide as a row is high. The star itself lines up with the text above. */
+#owner-view .owner-list {
+  margin: 0 0 0 calc((var(--star) - var(--row)) / 2);
+  padding: 0;
+  list-style: none;
+}
+
+#owner-view li {
+  display: grid;
+  grid-template-columns: var(--row) minmax(0, 1fr);
+}
+
+#owner-view .owner-song {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: calc((var(--row) - 1.35em) / 2);
+  overflow-wrap: anywhere;
+}
+
+#owner-view .owner-song[aria-current] {
+  color: var(--color-text-primary);
+  font-style: italic;
+}
+
+#owner-view .owner-song span:last-child {
+  color: var(--color-text-muted);
+  font: 0.8125rem var(--font-mono);
+  text-align: end;
+  overflow-wrap: normal; /* Large text must not break a time in two. */
+}
+
+#owner-view .owner-star {
+  --outline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fffff0' stroke-opacity='.44' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.1-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z'/%3E%3C/svg%3E");
+  background: var(--outline) center / var(--star) no-repeat;
+}
+
+#owner-view .owner-star[aria-pressed="true"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fffff0' stroke='%23fffff0' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='m12 2.6 2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.1-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z'/%3E%3C/svg%3E");
+}
+
+#owner-view .owner-star:disabled {
+  visibility: hidden;
+}
+
+@media (hover: hover) {
+  #owner-view button:not(:disabled):hover {
+    color: var(--color-accent-text-hover);
+  }
+
+  #owner-view .owner-star[aria-pressed="false"]:hover {
+    background-image: var(--outline), var(--outline); /* Drawn twice, it is brighter. */
+  }
+}
+
+@media (pointer: coarse) {
+  #owner-view {
+    --row: 2.75rem;
+  }
+}
+
+/* On a phone the search stays at the top of the window, because the list is about 70 windows long. */
+@container (width < 43rem) {
+  #owner-view {
+    view-timeline: --owner;
+    view-timeline-inset: 0px; /* Else the scroll padding of the page counts. */
+  }
+
+  #owner-view .owner-tools {
+    display: contents;
+  }
+
+  #owner-view .owner-tools :is(button, .owner-key) {
+    margin-inline-end: var(--space-5);
+  }
+
+  #owner-view .owner-list {
+    margin-block-start: var(--space-6);
+  }
+
+  /* It gets a ground across the window at the moment when the rows begin to pass under it. */
+  @supports (animation-timeline: view()) {
+    #owner-view [type="search"] {
+      position: sticky;
+      top: var(--top);
+      clip-path: inset(-100vmax -100vmax 0);
+      animation: owner-ground linear both;
+      animation-timeline: --owner;
+      animation-range: exit-crossing 0px exit-crossing var(--top);
+    }
+  }
+}
+
+@keyframes owner-ground {
+  from {
+    box-shadow: 0 0 0 100vmax transparent;
+  }
+
+  to {
+    background: var(--color-bg-page);
+    box-shadow: 0 0 0 100vmax var(--color-bg-page);
+  }
+}
+
+/* With room beside the list, all the words stay in view, as the index of the home page does. */
+@container (width >= 43rem) {
+  #owner-view {
+    display: grid;
+    grid-template-columns: minmax(0, 27rem) 11rem;
+    column-gap: var(--space-16);
+    align-items: start;
+    max-width: none;
+    justify-content: center;
+  }
+
+  #owner-view .owner-list {
+    grid-area: 1 / 1;
+  }
+
+  #owner-view .owner-tools {
+    grid-area: 1 / 2;
+    position: sticky;
+    top: var(--top);
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+  }
+
+  #owner-view .owner-tools :nth-child(4) {
+    margin-block-start: var(--row);
+  }
+
+  #owner-view .owner-key {
+    min-height: var(--row);
+    align-content: center;
+  }
+}

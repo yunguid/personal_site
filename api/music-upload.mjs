@@ -1,56 +1,31 @@
 import {
-  buildTrack,
-  createUpload,
-  mergeTrack,
-  publicCatalog,
-  readCatalog,
+  addTrack,
+  allSongs,
+  checkStored,
+  endpoint,
+  HttpError,
+  readFavorites,
   readJsonBody,
+  readUpload,
   requireUploadKey,
-  sendError,
   sendJson,
-  validateUpload,
-  verifyUploadedTrack,
-  writeCatalog,
+  signUpload,
 } from './_music-shared.mjs';
 
-export default async function handler(request, response) {
-  response.setHeader('X-Robots-Tag', 'noindex, nofollow');
+/** Two steps: `sign` gives an address for the file, `complete` adds the song once the file is there. */
+export default endpoint(['POST'], async (request, response) => {
+  await requireUploadKey(request);
+  const body = await readJsonBody(request);
+  const upload = readUpload(body);
 
-  if (request.method === 'OPTIONS') {
-    response.setHeader('Allow', 'POST, OPTIONS');
-    response.statusCode = 204;
-    return response.end();
+  if (body.action === 'sign') return sendJson(response, 200, await signUpload(upload));
+
+  if (body.action === 'complete') {
+    // Read the stars first. If that fails, nothing is written yet and the browser can ask again.
+    const [favorites] = await Promise.all([readFavorites(), checkStored(upload.track)]);
+    const catalog = await addTrack(upload.track);
+    return sendJson(response, 200, allSongs(catalog, favorites).find((song) => song.id === upload.track.id));
   }
 
-  if (request.method !== 'POST') {
-    response.setHeader('Allow', 'POST, OPTIONS');
-    return sendJson(response, 405, { error: 'Method not allowed.' });
-  }
-
-  const auth = requireUploadKey(request);
-  if (!auth.ok) return sendJson(response, auth.statusCode, { error: auth.message });
-
-  try {
-    const body = await readJsonBody(request);
-    const validationError = validateUpload(body);
-    if (validationError) return sendJson(response, 400, { error: validationError });
-
-    const track = buildTrack(body);
-
-    if (body.action === 'sign') {
-      const upload = await createUpload(track, body.contentType);
-      return sendJson(response, 200, { ...upload, track });
-    }
-
-    if (body.action === 'complete') {
-      await verifyUploadedTrack(track);
-      const { catalog, etag } = await readCatalog({ allowStaticFallback: false, includeEtag: true });
-      const updated = await writeCatalog(mergeTrack(catalog, track), { expectedEtag: etag });
-      return sendJson(response, 200, { track, catalog: publicCatalog(updated) });
-    }
-
-    return sendJson(response, 400, { error: 'Unknown upload action.' });
-  } catch (error) {
-    return sendError(response, error, 'Upload failed.');
-  }
-}
+  throw new HttpError(400, 'Unknown upload action.');
+});

@@ -1,52 +1,26 @@
 import {
+  changeStar,
+  endpoint,
+  HttpError,
   readCatalog,
-  readFavorites,
   readJsonBody,
-  requireFavoriteKey,
-  sendError,
+  requireViewKey,
   sendJson,
-  writeFavorites,
+  starredSongs,
 } from './_music-shared.mjs';
 
-const ALLOW_METHODS = 'GET, POST, PUT, OPTIONS';
+// 360 bytes are exactly 480 letters of base64.
+const isWave = (wave) => typeof wave === 'string' && /^[A-Za-z0-9+/]{480}$/.test(wave);
 
-export default async function handler(request, response) {
-  response.setHeader('X-Robots-Tag', 'noindex, nofollow');
+/** Changes one star. Answers the new public list, because the CDN can hold the old one for a minute. */
+export default endpoint(['PUT'], async (request, response) => {
+  await requireViewKey(request);
+  const { id, starred, wave } = await readJsonBody(request);
+  if (typeof id !== 'string' || typeof starred !== 'boolean') throw new HttpError(400, 'Expected id and starred.');
+  if (wave !== undefined && !isWave(wave)) throw new HttpError(400, 'A wave has 360 bytes in base64.');
 
-  if (request.method === 'OPTIONS') {
-    response.setHeader('Allow', ALLOW_METHODS);
-    response.statusCode = 204;
-    return response.end();
-  }
-
-  if (request.method === 'GET') {
-    try {
-      return sendJson(response, 200, await readFavorites());
-    } catch (error) {
-      return sendError(response, error, 'Favorites could not be loaded.');
-    }
-  }
-
-  if (request.method !== 'POST' && request.method !== 'PUT') {
-    response.setHeader('Allow', ALLOW_METHODS);
-    return sendJson(response, 405, { error: 'Method not allowed.' });
-  }
-
-  const auth = requireFavoriteKey(request);
-  if (!auth.ok) return sendJson(response, auth.statusCode, { error: auth.message });
-
-  try {
-    const body = await readJsonBody(request);
-    if (!Array.isArray(body.trackIds) || body.trackIds.length > 5000) {
-      return sendJson(response, 400, { error: 'Favorite track IDs are invalid.' });
-    }
-    const catalog = await readCatalog({ allowStaticFallback: false, includeEtag: false });
-    const { etag } = await readFavorites({ includeEtag: true });
-    return sendJson(response, 200, await writeFavorites(body.trackIds, {
-      catalog,
-      expectedEtag: etag,
-    }));
-  } catch (error) {
-    return sendError(response, error, 'Favorites could not be saved.');
-  }
-}
+  const catalog = await readCatalog();
+  if (!catalog.tracks.some((track) => track.id === id)) throw new HttpError(404, 'No such song.');
+  const favorites = await changeStar({ id, starred, wave });
+  sendJson(response, 200, { songs: starredSongs(catalog, favorites) });
+});

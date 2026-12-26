@@ -2,6 +2,19 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "cleanUrls": true,
+  "images": {
+    "sizes": [160, 640, 1080],
+    "qualities": [75],
+    "formats": ["image/webp"],
+    "minimumCacheTTL": 31536000,
+    "remotePatterns": [
+      {
+        "protocol": "https",
+        "hostname": "yng-music-archive.s3.us-east-1.amazonaws.com",
+        "pathname": "^/tracks/render-project/artwork/.*$"
+      }
+    ]
+  },
   "rewrites": [
     { "source": "/yng-music", "destination": "/yng-music.html" },
     { "source": "/analytics", "destination": "/analytics.html" }

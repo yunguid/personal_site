@@ -6,34 +6,25 @@ This document is the repeatable performance scorecard for the public homepage,
 YNG Music, and Montana gallery. Lighthouse results are isolated local production
 builds using Lighthouse 13.4.0. They are lab measurements, not field RUM.
 
-## Audio Streaming Model (2026-08-17)
+## Audio streaming (2026-12-26)
 
-The music archive's playback engine (`src/js/audio/track-loader.js`) trades a
-short upfront wait for stall-free playback:
+The music page plays every song with one plain `<audio>` element
+(`src/js/music/player.js`). It replaces the MediaSource engine of 2026-08-17,
+which loaded a WAV completely before the first note.
 
-- One fetch per track feeds MediaSource appends, progress UI, and the caches.
-  There is never a second parallel download of the same file.
-- A gate releases playback only when the element holds >= 5s of buffered audio
-  AND estimated remaining download time x 1.4 <= remaining play time. Under
-  steady throughput this guarantees the download frontier stays ahead of the
-  playhead through the end of the song.
-- If throughput collapses mid-song, the engine pauses once, shows
-  "Buffering - N%", and auto-resumes with an 8s cushion when the math is safe
-  again - one clean gap instead of stall/resume flapping. Clicking the track
-  during a hold force-starts it immediately.
-- Mid-stream network failures resume via HTTP Range requests (3 retries).
-- WAV (no MSE byte-stream support) downloads fully with visible progress and
-  plays from a local blob: slower to first note, impossible to stutter.
-- iOS Safari uses ManagedMediaSource when available; otherwise it takes the
-  download-then-play path.
-- The list renders 48 groups plus an IntersectionObserver sentinel; scrolling
-  appends the next 48. Warmup pre-fills the first 3 tracks (skipped on
-  save-data/2g), hover prefetch waits for a 150ms dwell, and every background
-  download aborts the moment a foreground play needs the bandwidth.
+- The browser streams the file with range requests, so a WAV of 20 MB starts as
+  soon as its first second is there.
+- In the last 15 seconds of a song a second element fetches the start of the
+  next one.
+- The list passes over a missing file. A song that was pressed says "did not
+  load", and the next press tries again.
+- When the line breaks in the middle of a song, Chrome asks again by itself.
+  Safari does not. There a press on play, the return of the line or a return to
+  the page loads the song again at the same place.
 
-Verified 2026-08-17 against a local S3 throttle proxy: gate wait ~2.7s then
-zero stalls at 1.3x bitrate; a single clean hold + auto-resume at 0.3x bitrate;
-instant replay from the Cache API after reload.
+Measured on 2026-12-26 from the press to the first sound, with four WAV and
+three MP3 files: 0.15 to 0.6 s in Chrome on a fast line and at 20 Mbit/s, 0.3 to
+0.6 s at 5 Mbit/s, 0.6 to 1.3 s in WebKit.
 
 ## Route Results
 
@@ -143,6 +134,8 @@ page's lower SEO score is intentional while it remains `noindex`.
 
 ### YNG Music
 
+This list describes the page before it was rebuilt on 2026-12-26.
+
 - Split the 143KB raw catalog into an on-demand fallback chunk. Initial music
   JavaScript fell from 166.5KB to 26.7KB raw and from 38.5KB to 9.8KB gzip.
 - Fetch the live catalog first, cache the public response at the edge, and strip
@@ -194,6 +187,18 @@ page's lower SEO score is intentional while it remains `noindex`.
   candidate. The initial mobile payload fell by 71.5% and CLS reached zero.
 - Replaced clickable divs with buttons and added dialog, keyboard, and landmark
   semantics.
+
+### Recent changes (2026-12-26)
+
+- Rebuilt YNG Music as one turntable and a list of names. The page's own script is
+  5.8 KB and its style 4.1 KB after gzip.
+- A song without a cover is drawn from its loudness, so the six fallback pictures
+  are gone.
+- The fluid behind the music page follows the low end of the song. With reduced
+  motion it drifts slowly, without pushes and without a wake.
+- Measured at 390x844 and three times the density with the processor slowed six
+  times: 58 to 60 frames a second at rest, while a song plays, while the page
+  scrolls and while songs change.
 
 ### Recent changes (2026-12-25)
 

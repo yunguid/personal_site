@@ -134,6 +134,13 @@ let lastStepUpAt = 0;
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+// The music page lets the fluid drift on slowly with reduced motion, and lets the low end of the music push it.
+// Elsewhere it stands still with reduced motion and keeps an even force.
+const DRIFT_PACE = 0.25;
+let follows = false;
+let force = 1;
+let usual = 0; // the running mean of the low end
+
 const pointer = {
   hasPrev: false,
   moved: false,
@@ -169,7 +176,7 @@ function queryGpuInfo(context) {
 function getStats() {
   return {
     active: Boolean(ready && running && !contextLost),
-    paused: reducedMotion.matches,
+    paused: reducedMotion.matches && !follows,
     reducedMotion: reducedMotion.matches,
     qualityTier: qualityLevel,
     avgFps: emaFrameMs > 0 ? Math.round((1000 / emaFrameMs) * 10) / 10 : 0,
@@ -438,8 +445,9 @@ function step(dt, includePointer = true, pressureIterationsOverride = 0, useVort
   const texelY = 1 / simHeight;
 
   // Isotropic UV force scaling: dx scales with simWidth, dy scales with simHeight.
-  const forceX = CONFIG.SPLAT_FORCE * (simWidth / REFERENCE_SIM_WIDTH);
-  const forceY = CONFIG.SPLAT_FORCE * (simHeight / REFERENCE_SIM_WIDTH);
+  const forceX = CONFIG.SPLAT_FORCE * force * (simWidth / REFERENCE_SIM_WIDTH);
+  const forceY = CONFIG.SPLAT_FORCE * force * (simHeight / REFERENCE_SIM_WIDTH);
+  const dye = Math.min(1, 0.4 + 0.6 * force) * rateScale;
 
   // Batch both counter-flowing ambient currents into a single velocity pass +
   // single dye pass using continuous capsules centered around mid-canvas with
@@ -472,7 +480,7 @@ function step(dt, includePointer = true, pressureIterationsOverride = 0, useVort
     py1,
     Math.cos(phase * 1.35 + 2.95) * forceX * startupRamp * dt,
     Math.sin(phase * 1.25 + 3.25) * forceY * startupRamp * dt,
-    0.155 * rateScale,
+    0.155 * dye,
     CONFIG.SPLAT_RADIUS,
     x2,
     y2,
@@ -480,7 +488,7 @@ function step(dt, includePointer = true, pressureIterationsOverride = 0, useVort
     py2,
     Math.cos(phase * 1.45 - 0.15) * forceX * 0.88 * startupRamp * dt,
     Math.sin(phase * 1.35 + 0.15) * forceY * 0.88 * startupRamp * dt,
-    0.135 * rateScale,
+    0.135 * dye,
     CONFIG.SPLAT_RADIUS * 1.2
   );
 
@@ -576,6 +584,12 @@ function render() {
   blit.draw(null);
 }
 
+/** The low end of the music, 0 to 1. A steady bass carries the fluid, a kick pushes it, and silence lets it settle. */
+function push(level) {
+  usual += (level - usual) * 0.05;
+  force = reducedMotion.matches ? 1 : 0.3 + 1.2 * level + 9 * Math.max(0, level - usual);
+}
+
 function seed(seconds = CONFIG.SEED_SECONDS) {
   if (!velocity || !density) return;
   const steps = Math.max(1, Math.round(seconds / SEED_DT));
@@ -641,7 +655,7 @@ function update(t) {
     emaFrameMs = emaFrameMs === 0 ? sincePrev : emaFrameMs * 0.9 + sincePrev * 0.1;
   }
 
-  step(dt, true, 0);
+  step(reducedMotion.matches ? dt * DRIFT_PACE : dt, true, 0);
   render();
 
   if (warmupFrames > 0) {
@@ -675,7 +689,7 @@ function shouldRun() {
     ready
     && !contextLost
     && document.visibilityState !== 'hidden'
-    && !reducedMotion.matches
+    && (follows || !reducedMotion.matches)
   );
 }
 
@@ -747,12 +761,15 @@ function onResize() {
   }
 }
 
+/** Where the pointer is in the fluid, 0 to 1. The music page lets the canvas reach past the window. */
+function place(event) {
+  const box = canvas.getBoundingClientRect();
+  return [(event.clientX - box.left) / box.width, 1 - (event.clientY - box.top) / box.height];
+}
+
 function onPointerDown(event) {
   if (!running || reducedMotion.matches) return;
-  const w = Math.max(1, window.innerWidth);
-  const h = Math.max(1, window.innerHeight);
-  const u = Math.min(1, Math.max(0, event.clientX / w));
-  const v = 1 - Math.min(1, Math.max(0, event.clientY / h));
+  const [u, v] = place(event);
   pointer.x = u;
   pointer.y = v;
   pointer.prevX = u;
@@ -771,10 +788,7 @@ function onPointerMove(event) {
   }
 
   const now = performance.now();
-  const w = Math.max(1, window.innerWidth);
-  const h = Math.max(1, window.innerHeight);
-  const u = Math.min(1, Math.max(0, event.clientX / w));
-  const v = 1 - Math.min(1, Math.max(0, event.clientY / h));
+  const [u, v] = place(event);
 
   if (!pointer.hasPrev || now - pointer.lastMoveAt > POINTER_REENTRY_GAP_MS) {
     pointer.x = u;
@@ -1045,8 +1059,9 @@ function initializePrograms(sync, token) {
   buildNext();
 }
 
-export function initFluidSimulation(syncCompile = false) {
+export function initFluidSimulation(syncCompile = false, followMusic = false) {
   if (gl && controller) return controller;
+  follows = followMusic;
 
   canvas = document.getElementById('glcanvas');
   if (!canvas) return null;
@@ -1083,7 +1098,7 @@ export function initFluidSimulation(syncCompile = false) {
   emaFrameMs = 0;
   hasEmitterPrev = false;
 
-  controller = { getStats, destroy };
+  controller = { getStats, destroy, push };
   window.__yngFluid = controller;
 
   const token = ++initToken;

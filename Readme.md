@@ -6,13 +6,13 @@ Source repository for [yng.sh](https://yng.sh), built with Vite and Vercel serve
 
 - `/` serves the homepage with the index, bio, projects, work history, piano recordings, music productions, books, and the WebGL fluid background.
 - `/montana_gallery` serves the Bob Marshall Wilderness photo gallery and lightbox.
-- `/yng-music` serves the unlisted YNG Music archive, audio player, visualizer, favorites sync, and upload flow.
+- `/yng-music` serves the songs Luke starred, and his own view of every song with stars and upload.
 
 ## Architecture
 
 - `src/` holds the Vite source entrypoints (`index.html`, `montana_gallery.html`, `yng-music.html`), JavaScript modules, WebGL shaders, CSS partials, and JSON data.
 - `public/` holds static assets copied verbatim into `dist/`, including icons, manifest files, thumbnails, and fallback artwork.
-- `api/` holds Vercel serverless endpoints for the YNG Music catalog (`music-catalog.mjs`), favorites (`music-favorites.mjs`), and S3 uploads (`music-upload.mjs`).
+- `api/` holds Vercel serverless endpoints for the music: the starred songs for everyone (`music-catalog.mjs`), every song (`music-library.mjs`) and the stars (`music-favorites.mjs`) with the number in `YNG_MUSIC_VIEW_KEY`, and uploads to S3 (`music-upload.mjs`) with the key in `YNG_MUSIC_UPLOAD_KEY`.
 - `tools/` holds local Node CLI scripts for scanning, syncing, and verifying the YNG Music archive.
 
 ## Local commands

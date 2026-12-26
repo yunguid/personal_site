@@ -71,6 +71,10 @@ function checkLocalRef(ref, baseDirs, context) {
   if (!ref || ref.startsWith('http://') || ref.startsWith('https://') || ref.startsWith('//') || ref.startsWith('mailto:') || ref.startsWith('#')) {
     return;
   }
+  if (ref.startsWith('/api/')) {
+    assert.ok(existsSync(join(rootDir, `${ref}.mjs`)), `${context}: missing ${ref}.mjs`);
+    return;
+  }
   if (ref === '/yng-music') {
     assert.ok(existsSync(join(rootDir, 'src/yng-music.html')), `${context}: missing src/yng-music.html for /yng-music`);
     return;
@@ -217,17 +221,6 @@ for (const match of listMatch[1].matchAll(/['"]([^'"]+)['"]/g)) {
   }
   const fullPath = join(rootDir, 'public/assets/img/montana_full', webp);
   assert.ok(existsSync(fullPath), `Missing Montana full WebP: public/assets/img/montana_full/${webp}`);
-}
-
-// Verify fallback music artwork WebPs exist (never multi-MB PNGs)
-const musicJs = readFileSync(join(rootDir, 'src/yng-music-page.js'), 'utf8');
-const artMatch = musicJs.match(/const FALLBACK_TRACK_ARTWORK_URLS = \[([\s\S]*?)\];/);
-assert.ok(artMatch, 'src/yng-music-page.js: FALLBACK_TRACK_ARTWORK_URLS not found');
-const artUrls = [...artMatch[1].matchAll(/['"]([^'"]+)['"]/g)].map(m => m[1]);
-assert.ok(artUrls.length > 0, 'src/yng-music-page.js: FALLBACK_TRACK_ARTWORK_URLS must not be empty');
-for (const url of artUrls) {
-  assert.match(url, /\.webp(?:[?#]|$)/i, `src/yng-music-page.js: fallback artwork must be .webp, got ${url}`);
-  checkLocalRef(url, ['public'], 'src/yng-music-page.js');
 }
 JS
 

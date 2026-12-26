@@ -122,7 +122,8 @@ async function cycle() {
   const prepared = JSON.parse(await readFile(preparedPath, 'utf8'));
   if (prepared.files.length > 0) await syncPrepared(prepared.files);
 
-  const response = await fetch(`https://yng.sh/api/music-catalog?refresh=${Date.now()}`, { cache: 'no-store' });
+  // The site only lists the starred songs. The whole catalog is in the storage.
+  const response = await fetch('https://yng-music-archive.s3.us-east-1.amazonaws.com/tracks/render-project/catalog.json');
   if (!response.ok) throw new Error(`Live catalog verification failed: HTTP ${response.status}`);
   const live = await response.json();
   log(`live catalog verified: ${live.trackCount ?? live.tracks?.length} tracks`);

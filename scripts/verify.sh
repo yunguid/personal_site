@@ -70,11 +70,10 @@ const s3State = {
   heads: new Map(),
   getError: null,
   etagSeq: 0,
-  listObjectsCalls: 0,
+  beforePut: null,
 };
 
 const { PutObjectCommand, S3Client } = await import('@aws-sdk/client-s3');
-const staticCatalog = JSON.parse(await readFile(join(rootDir, 'src/data/yng-music.json'), 'utf8'));
 
 S3Client.prototype.send = async function mockSend(command) {
   const name = command?.constructor?.name || '';
@@ -97,6 +96,9 @@ S3Client.prototype.send = async function mockSend(command) {
     };
   }
   if (name === 'PutObjectCommand') {
+    const { beforePut } = s3State;
+    s3State.beforePut = null;
+    await beforePut?.();
     if (input.IfMatch) {
       const current = s3State.objects.get(input.Key);
       if (!current || current.etag !== input.IfMatch) {
@@ -129,7 +131,6 @@ S3Client.prototype.send = async function mockSend(command) {
     return meta;
   }
   if (name === 'ListObjectsV2Command') {
-    s3State.listObjectsCalls += 1;
     const prefix = String(input.Prefix || '');
     const Contents = [];
     for (const key of s3State.objects.keys()) {
@@ -151,11 +152,13 @@ S3Client.prototype.send = async function mockSend(command) {
 };
 
 process.env.YNG_MUSIC_UPLOAD_KEY = 'test-upload-key';
-process.env.YNG_MUSIC_FAVORITES_KEY = 'test-favorites-key';
+process.env.YNG_MUSIC_FAVORITES_KEY = ''; // Not set, so it must not open anything to a request without a key.
+process.env.YNG_MUSIC_VIEW_KEY = '2468'; // Made up. The real number never stands in this public repository.
 process.env.YNG_ANALYTICS_KEY = 'test-analytics-key';
 
 const { CATALOG_KEY, FAVORITES_KEY } = await import(pathToFileURL(join(rootDir, 'api/_music-shared.mjs')).href);
 const catalogHandler = (await import(pathToFileURL(join(rootDir, 'api/music-catalog.mjs')).href)).default;
+const libraryHandler = (await import(pathToFileURL(join(rootDir, 'api/music-library.mjs')).href)).default;
 const favoritesHandler = (await import(pathToFileURL(join(rootDir, 'api/music-favorites.mjs')).href)).default;
 const uploadHandler = (await import(pathToFileURL(join(rootDir, 'api/music-upload.mjs')).href)).default;
 const analyticsIngestHandler = (await import(pathToFileURL(join(rootDir, 'api/analytics-ingest.mjs')).href)).default;
@@ -208,9 +211,12 @@ function resolveSrcOrPublic(urlPathname) {
   return null;
 }
 
+// The browser cannot import CSS from a module, so a link does it.
+const linkStylesheet = (_, path) => `document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: new URL(${path}, import.meta.url) }));`;
+
 function transformSrcJs(sourceText) {
   return sourceText
-    .replace(/^\s*import\s+['"][^'"]+\.css['"];?\s*$/gm, '/* css omitted in verify */')
+    .replace(/^\s*import\s+(['"][^'"]+\.css['"]);?\s*$/gm, linkStylesheet)
     .replace(/import\s+(\w+)\s+from\s+(['"][^'"]+\.json['"]);/g, "import $1 from $2 with { type: 'json' };")
     .replace(/import\(\s*(['"][^'"]+\.json['"])\s*\)/g, "import($1, { with: { type: 'json' } })")
     .replace(/\bimport\.meta\.env\.DEV\b/g, 'false');
@@ -224,12 +230,14 @@ function injectStylesheet(html, href) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', 'http://127.0.0.1');
   if (url.pathname === '/api/music-catalog') return catalogHandler(req, res);
+  if (url.pathname === '/api/music-library') return libraryHandler(req, res);
   if (url.pathname === '/api/music-favorites') return favoritesHandler(req, res);
   if (url.pathname === '/api/music-upload') return uploadHandler(req, res);
   if (url.pathname === '/api/analytics-ingest') return analyticsIngestHandler(req, res);
   if (url.pathname === '/api/analytics-data') return analyticsDataHandler(req, res);
 
-  const filePath = resolveSrcOrPublic(url.pathname);
+  // Vercel makes the small covers. Here any picture will do.
+  const filePath = resolveSrcOrPublic(url.pathname === '/_vercel/image' ? '/favicon.svg' : url.pathname);
   if (!filePath) {
     res.statusCode = 404;
     res.end('Not found');
@@ -293,340 +301,136 @@ function makeMemoryResponse() {
 
 try {
   // 1. API contract checks
+  // The storage holds four songs, and two of them have a star.
   {
-    const res = await fetch(`${baseUrl}/api/music-catalog`);
-    assert.equal(res.status, 200);
-    assert.match(res.headers.get('cache-control') || '', /s-maxage=60/);
-    assert.match(res.headers.get('x-robots-tag') || '', /noindex\s*,\s*nofollow/i);
-    const etag = res.headers.get('etag');
-    assert.ok(etag, 'GET /api/music-catalog must return ETag');
-    const data = await res.json();
-    assert.ok(Array.isArray(data.tracks) && data.tracks.length > 0, 'Catalog must contain tracks');
-    assert.ok(data.tracks.every(t => !('sha256' in t) && !('s3Key' in t)), 'Public catalog must strip sha256 and s3Key');
-    assert.equal(s3State.listObjectsCalls, 0, 'Static catalog fallback must not scan S3 bucket');
-
-    const headRes = await fetch(`${baseUrl}/api/music-catalog`, { method: 'HEAD' });
-    assert.equal(headRes.status, 200);
-    assert.equal(await headRes.text(), '', 'HEAD /api/music-catalog must return empty body');
-    assert.equal(headRes.headers.get('etag'), etag, 'HEAD /api/music-catalog must match GET ETag');
-    assert.match(headRes.headers.get('x-robots-tag') || '', /noindex\s*,\s*nofollow/i);
-
-    const notModifiedRes = await fetch(`${baseUrl}/api/music-catalog`, {
-      headers: { 'If-None-Match': etag },
+    const song = (id, day) => ({
+      id,
+      title: `Title ${id}`,
+      fileName: `File ${id}.wav`,
+      sha256: `checksum-${id}`,
+      s3Key: `tracks/${id}.wav`,
+      url: `https://songs.test/${id}.wav`,
+      artworkUrl: `https://songs.test/${id}.jpg`,
+      soundcloudUrl: `https://soundcloud.com/${id}`,
+      uploadedAt: `2024-01-0${day}T12:00:00.000Z`,
+      durationSeconds: 61.4,
     });
-    assert.equal(notModifiedRes.status, 304, 'Matching If-None-Match must return 304');
-    assert.equal(await notModifiedRes.text(), '', '304 response must have empty body');
+    const store = (Key, data) => new S3Client().send(new PutObjectCommand({ Key, Body: JSON.stringify(data) }));
+    await store(CATALOG_KEY, { tracks: [song('alpha', 1), song('beta', 2), song('gamma', 3), song('delta', 4)] });
+    await store(FAVORITES_KEY, { trackIds: ['beta', 'alpha'], updatedAt: '2024-01-05T12:00:00.000Z' });
 
-    const methodNotAllowed = await fetch(`${baseUrl}/api/music-catalog`, { method: 'POST' });
-    assert.equal(methodNotAllowed.status, 405);
-    assert.equal(methodNotAllowed.headers.get('allow'), 'GET, HEAD');
-  }
-
-  {
-    const optFav = await fetch(`${baseUrl}/api/music-favorites`, { method: 'OPTIONS' });
-    assert.equal(optFav.status, 204);
-    const favAllow = optFav.headers.get('allow') || '';
-    assert.match(favAllow, /\bGET\b/);
-    assert.match(favAllow, /\bPUT\b/);
-    assert.match(favAllow, /\bOPTIONS\b/);
-    assert.match(optFav.headers.get('x-robots-tag') || '', /noindex\s*,\s*nofollow/i);
-
-    const getEmpty = await fetch(`${baseUrl}/api/music-favorites`);
-    assert.equal(getEmpty.status, 200);
-    assert.match(getEmpty.headers.get('x-robots-tag') || '', /noindex\s*,\s*nofollow/i);
-    assert.deepEqual(await getEmpty.json(), { trackIds: [], updatedAt: '' });
-
-    const favWriteMethod = /\bPOST\b/.test(favAllow) ? 'POST' : 'PUT';
-
-    const unauth = await fetch(`${baseUrl}/api/music-favorites`, {
-      method: favWriteMethod,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ trackIds: [] }),
-    });
-    assert.equal(unauth.status, 401);
-
-    const badJson = await fetch(`${baseUrl}/api/music-favorites`, {
-      method: favWriteMethod,
-      headers: {
-        'Content-Type': 'application/json',
-        'x-yng-upload-key': 'test-favorites-key',
-      },
-      body: '{invalid-json',
-    });
-    assert.equal(badJson.status, 400);
-
-    const oversizedFavRes = await fetch(`${baseUrl}/api/music-favorites`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-yng-upload-key': 'test-favorites-key',
-      },
-      body: `{"trackIds":["${'x'.repeat(1024 * 1024 + 128)}"]}`,
-    });
-    assert.equal(oversizedFavRes.status, 413, 'Oversized favorites JSON body must return 413');
-
-    const validId = String(staticCatalog.tracks[0].id);
-    const saveRes = await fetch(`${baseUrl}/api/music-favorites`, {
-      method: favWriteMethod,
-      headers: {
-        'Content-Type': 'application/json',
-        'x-yng-upload-key': 'test-favorites-key',
-      },
-      body: JSON.stringify({ trackIds: [validId, 'non-existent-id'] }),
-    });
-    assert.equal(saveRes.status, 200);
-    assert.match(saveRes.headers.get('x-robots-tag') || '', /noindex\s*,\s*nofollow/i);
-    const saved = await saveRes.json();
-    assert.deepEqual(saved.trackIds, [validId]);
-
-    if (favWriteMethod !== 'PUT') {
-      const putRes = await fetch(`${baseUrl}/api/music-favorites`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-yng-upload-key': 'test-favorites-key',
-        },
-        body: JSON.stringify({ trackIds: [validId] }),
+    const call = async (name, { method, headers, body, key = '', uploadKey = '' } = {}) => {
+      const response = await fetch(`${baseUrl}/api/music-${name}`, {
+        method,
+        headers: { 'x-yng-key': key, 'x-yng-upload-key': uploadKey, ...headers },
+        body: typeof body === 'object' ? JSON.stringify(body) : body,
       });
-      assert.equal(putRes.status, 200);
-      assert.deepEqual((await putRes.json()).trackIds, [validId]);
-    }
-
-    // Verify S3 mock enforces IfMatch -> 412 PreconditionFailed
-    const mockClient = new S3Client({});
-    await assert.rejects(
-      mockClient.send(new PutObjectCommand({
-        Key: FAVORITES_KEY,
-        Body: '{}',
-        IfMatch: '"mismatched-etag"',
-      })),
-      (err) => err?.name === 'PreconditionFailed' && err?.$metadata?.httpStatusCode === 412,
-    );
-
-    // Verify Web Request-compatible Headers + .text() path directly
-    const webRes = makeMemoryResponse();
-    await favoritesHandler({
-      method: favWriteMethod,
-      headers: new Headers({ 'x-yng-upload-key': 'test-favorites-key' }),
-      text: async () => JSON.stringify({ trackIds: [validId] }),
-    }, webRes);
-    assert.equal(webRes.statusCode, 200);
-    assert.deepEqual(JSON.parse(webRes.body).trackIds, [validId]);
-
-    // Missing header on Web Headers must never coerce to "null"
-    const prevKey = process.env.YNG_MUSIC_FAVORITES_KEY;
-    process.env.YNG_MUSIC_FAVORITES_KEY = 'null';
-    const nullCoercionRes = makeMemoryResponse();
-    await favoritesHandler({
-      method: favWriteMethod,
-      headers: new Headers(),
-      text: async () => JSON.stringify({ trackIds: [validId] }),
-    }, nullCoercionRes);
-    process.env.YNG_MUSIC_FAVORITES_KEY = prevKey;
-    assert.equal(nullCoercionRes.statusCode, 401);
-
-    // Pre-parsed array / Buffer bodies must be rejected with 400
-    for (const invalidBody of [[validId], Buffer.from('{}')]) {
-      const badBodyRes = makeMemoryResponse();
-      await favoritesHandler({
-        method: favWriteMethod,
-        headers: { 'x-yng-upload-key': 'test-favorites-key' },
-        body: invalidBody,
-      }, badBodyRes);
-      assert.equal(badBodyRes.statusCode, 400);
-    }
-
-    // Pre-parsed oversized object body must be rejected with 413
-    const oversizedObjRes = makeMemoryResponse();
-    await favoritesHandler({
-      method: 'PUT',
-      headers: { 'x-yng-upload-key': 'test-favorites-key' },
-      body: { trackIds: ['x'.repeat(1024 * 1024 + 128)] },
-    }, oversizedObjRes);
-    assert.equal(oversizedObjRes.statusCode, 413);
-
-    // Transient S3 503 during PUT /api/music-favorites must fail closed without overwriting S3 or leaking internals
-    const favBefore503 = s3State.objects.get(FAVORITES_KEY)?.body;
-    assert.ok(favBefore503, 'Expected favorites object in mock S3 before 503 check');
-    const secretFavErr = 'INTERNAL_S3_FAVORITES_503_DO_NOT_LEAK';
-    s3State.getError = Object.assign(new Error(secretFavErr), {
-      name: 'ServiceUnavailable',
-      $metadata: { httpStatusCode: 503 },
-    });
-    try {
-      const failFavRes = await fetch(`${baseUrl}/api/music-favorites`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-yng-upload-key': 'test-favorites-key',
-        },
-        body: JSON.stringify({ trackIds: [] }),
-      });
-      assert.ok(failFavRes.status >= 500, `Expected >=500 on transient S3 503, got ${failFavRes.status}`);
-      const failFavBody = await failFavRes.text();
-      assert.ok(!failFavBody.includes(secretFavErr), `500 response leaked internal error text: ${failFavBody}`);
-      assert.equal(
-        s3State.objects.get(FAVORITES_KEY)?.body,
-        favBefore503,
-        'PUT /api/music-favorites must not overwrite S3 state on transient S3 503',
-      );
-    } finally {
-      s3State.getError = null;
-    }
-  }
-
-  {
-    const optRes = await fetch(`${baseUrl}/api/music-upload`, { method: 'OPTIONS' });
-    assert.equal(optRes.status, 204);
-    assert.equal(optRes.headers.get('allow'), 'POST, OPTIONS');
-
-    const badExt = await fetch(`${baseUrl}/api/music-upload`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-yng-upload-key': 'test-upload-key',
-      },
-      body: JSON.stringify({
-        action: 'sign',
-        fileName: 'malware.exe',
-        contentType: 'application/octet-stream',
-        sizeBytes: 1234,
-        sha256: 'a'.repeat(64),
-      }),
-    });
-    assert.equal(badExt.status, 400);
-
-    for (const bareName of ['mp3', 'wav']) {
-      const bareRes = await fetch(`${baseUrl}/api/music-upload`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-yng-upload-key': 'test-upload-key',
-        },
-        body: JSON.stringify({
-          action: 'sign',
-          fileName: bareName,
-          contentType: 'audio/mpeg',
-          sizeBytes: 1234,
-          sha256: 'a'.repeat(64),
-        }),
-      });
-      assert.equal(bareRes.status, 400, `Bare filename "${bareName}" without dot must be rejected with 400`);
-    }
-
-    for (const badDuration of [-5, 'not-a-number']) {
-      const badDurRes = await fetch(`${baseUrl}/api/music-upload`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-yng-upload-key': 'test-upload-key',
-        },
-        body: JSON.stringify({
-          action: 'sign',
-          fileName: 'valid.mp3',
-          contentType: 'audio/mpeg',
-          sizeBytes: 1234,
-          sha256: 'a'.repeat(64),
-          durationSeconds: badDuration,
-        }),
-      });
-      assert.equal(badDurRes.status, 400);
-    }
-
-    const oversizedUploadRes = await fetch(`${baseUrl}/api/music-upload`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-yng-upload-key': 'test-upload-key',
-      },
-      body: JSON.stringify({
-        action: 'sign',
-        fileName: 'valid.mp3',
-        title: 't'.repeat(1024 * 1024 + 128),
-        contentType: 'audio/mpeg',
-        sizeBytes: 1234,
-        sha256: 'a'.repeat(64),
-      }),
-    });
-    assert.equal(oversizedUploadRes.status, 413, 'Oversized upload JSON body must return 413');
-
-    const sha256 = createHash('sha256').update('mock-mp3-bytes').digest('hex');
-    const signPayload = {
-      action: 'sign',
-      fileName: 'Verify Track.mp3',
-      contentType: 'audio/mpeg',
-      sizeBytes: 1024,
-      sha256,
-      durationSeconds: 42,
+      assert.match(response.headers.get('x-robots-tag') || '', /noindex, nofollow/);
+      const text = await response.text();
+      return { status: response.status, headers: response.headers, text, data: text && JSON.parse(text) };
     };
-    const signRes = await fetch(`${baseUrl}/api/music-upload`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-yng-upload-key': 'test-upload-key',
-      },
-      body: JSON.stringify(signPayload),
-    });
-    assert.equal(signRes.status, 200);
-    assert.match(signRes.headers.get('x-robots-tag') || '', /noindex\s*,\s*nofollow/i);
-    const signed = await signRes.json();
-    assert.ok(signed.uploadUrl.startsWith('https://mock-s3.local/upload/'));
-    assert.equal(signed.track.sha256, sha256);
+    const ids = ({ data }) => data.songs.map(({ id }) => id);
 
-    s3State.heads.set(signed.track.s3Key, {
-      ContentLength: 1024,
-      ContentType: 'audio/mpeg',
-      Metadata: { sha256 },
+    // A visitor gets the starred songs in the order of the stars, six things about each, and nothing about the others.
+    const visitor = await call('catalog');
+    assert.equal(visitor.status, 200);
+    assert.deepEqual(visitor.data, {
+      songs: ['beta', 'alpha'].map((id) => ({
+        id,
+        title: `Title ${id}`,
+        seconds: 61,
+        url: `https://songs.test/${id}.wav`,
+        art: `https://songs.test/${id}.jpg`,
+        wave: null,
+      })),
     });
+    assert.match(visitor.headers.get('cache-control'), /s-maxage=60\b.*stale-if-error=/);
+    const etag = visitor.headers.get('etag');
+    const head = await call('catalog', { method: 'HEAD' });
+    assert.deepEqual([head.status, head.text, head.headers.get('etag')], [200, '', etag]);
+    const known = await call('catalog', { headers: { 'If-None-Match': etag } });
+    assert.deepEqual([known.status, known.text], [304, '']);
+    const posted = await call('catalog', { method: 'POST' });
+    assert.deepEqual([posted.status, posted.headers.get('allow')], [405, 'GET, HEAD']);
 
-    const completeRes = await fetch(`${baseUrl}/api/music-upload`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-yng-upload-key': 'test-upload-key',
-      },
-      body: JSON.stringify({ ...signPayload, action: 'complete' }),
-    });
-    assert.equal(completeRes.status, 200);
-    assert.match(completeRes.headers.get('x-robots-tag') || '', /noindex\s*,\s*nofollow/i);
-    const completed = await completeRes.json();
-    assert.ok(
-      completed.catalog.tracks.some(t => t.id === signed.track.id),
-      'Completed catalog must contain uploaded track',
-    );
-    assert.ok(
-      completed.catalog.tracks.every(t => !('sha256' in t) && !('s3Key' in t)),
-      'Upload complete catalog must strip sha256 and s3Key',
-    );
+    // A wrong key gets nothing, and the short number does not upload.
+    const refused = await Promise.all([
+      call('library'),
+      call('library', { key: '1' }),
+      call('favorites', { method: 'PUT', key: '1', body: { id: 'gamma', starred: true } }),
+      call('upload', { method: 'POST', uploadKey: '2468', body: {} }),
+    ]);
+    for (const { status, data } of refused) assert.deepEqual([status, data], [401, { error: 'Key required.' }]);
 
-    // Transient S3 503 during upload complete must fail closed without clobbering S3 or leaking internals
-    const catalogBefore503 = s3State.objects.get(CATALOG_KEY)?.body;
-    assert.ok(catalogBefore503, 'Expected catalog object in mock S3 before 503 check');
-    const secretUploadErr = 'INTERNAL_S3_UPLOAD_503_DO_NOT_LEAK';
-    s3State.getError = Object.assign(new Error(secretUploadErr), {
-      name: 'ServiceUnavailable',
-      $metadata: { httpStatusCode: 503 },
-    });
-    try {
-      const failUploadRes = await fetch(`${baseUrl}/api/music-upload`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-yng-upload-key': 'test-upload-key',
-        },
-        body: JSON.stringify({ ...signPayload, action: 'complete' }),
-      });
-      assert.ok(failUploadRes.status >= 500, `Expected >=500 on transient S3 503, got ${failUploadRes.status}`);
-      const failUploadBody = await failUploadRes.text();
-      assert.ok(!failUploadBody.includes(secretUploadErr), `500 response leaked internal error text: ${failUploadBody}`);
-      assert.equal(
-        s3State.objects.get(CATALOG_KEY)?.body,
-        catalogBefore503,
-        'Upload complete must not overwrite S3 catalog on transient S3 503',
-      );
-    } finally {
-      s3State.getError = null;
+    // Luke gets every song, the newest upload first. The long key works too.
+    for (const key of ['2468', 'test-upload-key']) {
+      const library = await call('library', { key });
+      assert.equal(library.headers.get('cache-control'), 'no-store');
+      assert.deepEqual(ids(library), ['delta', 'gamma', 'beta', 'alpha']);
+      assert.deepEqual(library.data.songs.map(({ starred }) => starred), [false, false, true, true]);
+      assert.doesNotMatch(library.text, /2024|File|checksum|tracks|soundcloud/);
     }
+
+    // One star is added and taken back. A wave follows it and stays.
+    const star = (body) => call('favorites', { method: 'PUT', key: '2468', body });
+    const wave = Buffer.alloc(360, 7).toString('base64');
+    assert.deepEqual(ids(await star({ id: 'gamma', starred: true })), ['gamma', 'beta', 'alpha']);
+    await star({ id: 'gamma', starred: true, wave });
+    assert.equal((await call('catalog')).data.songs[0].wave, wave);
+    assert.deepEqual((await star({ id: 'gamma', starred: false })).data, visitor.data);
+    for (const [body, status] of [
+      [{ id: 'nobody', starred: true }, 404],
+      [{ id: 'gamma', starred: 'yes' }, 400],
+      [{ id: 'gamma', starred: true, wave: wave.slice(4) }, 400],
+      ['{not json', 400],
+      ['x'.repeat(1024 * 1024 + 1), 413],
+    ]) assert.equal((await star(body)).status, status);
+    assert.deepEqual((await call('catalog')).data, visitor.data);
+
+    // Another star comes between the reading and the writing of this one. Both must stay.
+    s3State.beforePut = () => star({ id: 'delta', starred: true });
+    assert.deepEqual(ids(await star({ id: 'gamma', starred: true })), ['gamma', 'delta', 'beta', 'alpha']);
+
+    // On Vercel the body has been read and parsed already.
+    const parsed = makeMemoryResponse();
+    await favoritesHandler({ method: 'PUT', headers: { 'x-yng-key': '2468' }, body: { id: 'delta', starred: false } }, parsed);
+    assert.deepEqual(ids({ data: JSON.parse(parsed.body) }), ['gamma', 'beta', 'alpha']);
+
+    // An upload is signed, then added to the library, and no visitor sees it before it has a star.
+    const file = { fileName: 'New_song.mp3', contentType: 'audio/mpeg', sizeBytes: 1024, sha256: 'ab'.repeat(32), durationSeconds: 42 };
+    const upload = (action, change) => call('upload', { method: 'POST', uploadKey: 'test-upload-key', body: { ...file, action, ...change } });
+    for (const change of [{ fileName: 'malware.exe' }, { fileName: 'mp3' }, { sizeBytes: 0 }, { sha256: 'ab' }, { durationSeconds: -5 }]) {
+      assert.equal((await upload('sign', change)).status, 400);
+    }
+    const key = decodeURIComponent((await upload('sign')).data.uploadUrl.replace('https://mock-s3.local/upload/', ''));
+    s3State.heads.set(key, { ContentLength: file.sizeBytes, ContentType: file.contentType, Metadata: { sha256: file.sha256 } });
+    const { data: added } = await upload('complete');
+    assert.match(added.url, new RegExp(`/${key}$`));
+    assert.deepEqual(added, { id: 'ab'.repeat(8), title: 'New song', seconds: 42, url: added.url, art: null, wave: null, starred: false });
+    assert.deepEqual((await call('library', { key: '2468' })).data.songs[0], added);
+    assert.deepEqual(ids(await call('catalog')), ['gamma', 'beta', 'alpha']);
+
+    // The storage fails: everyone gets an error and nothing else, above all no older list, and nothing is written.
+    const before = [...s3State.objects];
+    const { error: logError } = console;
+    console.error = () => {};
+    for (const broken of [CATALOG_KEY, FAVORITES_KEY]) {
+      s3State.getError = ({ Key }) => (Key === broken
+        ? Object.assign(new Error('Not for visitors'), { $metadata: { httpStatusCode: 503 } })
+        : null);
+      const failed = await Promise.all([
+        call('catalog'),
+        call('library', { key: '2468' }),
+        star({ id: 'delta', starred: true }),
+        upload('complete'),
+      ]);
+      for (const { status, data, headers } of failed) {
+        assert.deepEqual([status, data, headers.get('cache-control')], [500, { error: 'Internal server error' }, 'no-store']);
+      }
+    }
+    s3State.getError = null;
+    console.error = logError;
+    assert.deepEqual([...s3State.objects], before);
   }
 
   // Private analytics API contract checks
@@ -1043,66 +847,38 @@ try {
         },
       );
 
-      const searchTrack = staticCatalog.tracks.find((track) => {
-        const title = String(track?.title || '').trim();
-        if (title.length < 6) return false;
-        const lower = title.toLowerCase();
-        const matches = staticCatalog.tracks.filter(t => String(t?.title || '').toLowerCase().includes(lower)).length;
-        return matches >= 1 && matches < staticCatalog.tracks.length;
-      }) || staticCatalog.tracks[0];
-      const searchQuery = String(searchTrack.title || '').trim();
-
+      // The songs page: the starred songs for everyone, and every song behind the word and the number
       await checkPage(
         '/yng-music',
-        '({ rows: document.querySelectorAll("#music-list .music-archive-track").length, summary: document.getElementById("music-summary")?.textContent || "" })',
-        (state) => state.rows > 0 && /exported tracks/.test(state.summary),
+        '({ songs: document.getElementById("songs")?.children.length, text: document.body.innerText, word: document.getElementById("key-word")?.tagName })',
+        (state) => state.songs > 0,
         (state) => {
-          assert.ok(state.rows > 0, `Expected YNG Music track rows, got ${JSON.stringify(state)}`);
-          assert.match(state.summary, /exported tracks/);
+          assert.equal(state.songs, 3, `Expected the 3 starred songs in #songs, got ${JSON.stringify(state)}`);
+          for (const title of ['Title gamma', 'Title beta', 'Title alpha']) assert.ok(state.text.includes(title), `Expected the name "${title}" on the page`);
+          for (const title of ['Title delta', 'New song']) assert.ok(!state.text.includes(title), `"${title}" has no star and must not show`);
+          assert.equal(state.word, 'BUTTON', 'Expected the word to be a button');
         },
         async () => {
-          const a11y = await evalValue(`({
-            nestedButtons: document.querySelectorAll(
-              '.music-archive-track button button, .music-archive-track [role="button"] button, .music-archive-track button [role="button"], .music-archive-track [role="button"] [role="button"]'
-            ).length,
-            playButtons: document.querySelectorAll('.music-archive-track .music-track-play').length,
-            favButtons: document.querySelectorAll('.music-archive-track .music-track-favorite').length,
-            listHasAriaLive: Boolean(document.getElementById('music-list')?.hasAttribute('aria-live')),
-            initialCount: document.getElementById('music-count')?.textContent?.trim() || '',
-          })`);
-          assert.equal(a11y.nestedButtons, 0, `Found nested interactive buttons inside .music-archive-track: ${JSON.stringify(a11y)}`);
-          assert.ok(a11y.playButtons > 0, `Expected .music-track-play buttons, got ${JSON.stringify(a11y)}`);
-          assert.ok(a11y.favButtons > 0, `Expected .music-track-favorite sibling buttons, got ${JSON.stringify(a11y)}`);
-          assert.equal(a11y.listHasAriaLive, false, '#music-list must not have aria-live');
+          const send = async (number, expression, isReady) => {
+            await pollValue('Boolean(document.querySelector(".owner-key input"))', Boolean);
+            await evalValue(`(() => {
+              const field = document.querySelector('.owner-key input');
+              field.value = '${number}';
+              field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+            })()`);
+            return pollValue(expression, isReady);
+          };
+          await evalValue('document.getElementById("key-word").click()');
+          assert.equal(await send('1', 'document.querySelector(".owner-key [role=status]").textContent', Boolean), 'No.');
+          const refused = events.findIndex(({ params }) => params?.response?.status === 401);
+          events.splice(refused, 1); // This one was wanted, any other is a fault.
 
-          await evalValue(`(() => {
-            const input = document.getElementById('music-search');
-            input.value = ${JSON.stringify(searchQuery)};
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-          })()`);
-          const filtered = await pollValue(
-            `({
-              countText: document.getElementById('music-count')?.textContent?.trim() || '',
-              rows: document.querySelectorAll('#music-list .music-archive-track').length,
-            })`,
-            (state) => state.countText !== a11y.initialCount && / of | \/ /.test(state.countText) && state.rows > 0,
-            3000,
+          const view = await send(
+            '2468',
+            '({ songs: document.querySelectorAll(".owner-list li").length, publicSongs: getComputedStyle(document.getElementById("songs")).display })',
+            (state) => state.songs > 0 && state.publicSongs === 'none',
           );
-          assert.ok(
-            / of | \/ /.test(filtered.countText) && filtered.rows > 0,
-            `Expected search "${searchQuery}" to filter tracks, got ${JSON.stringify(filtered)} (initial: "${a11y.initialCount}")`,
-          );
-
-          await evalValue(`(() => {
-            const input = document.getElementById('music-search');
-            input.value = '';
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-          })()`);
-          await pollValue(
-            'document.getElementById("music-count")?.textContent?.trim() || ""',
-            (text) => text === a11y.initialCount,
-            3000,
-          );
+          assert.deepEqual(view, { songs: 5, publicSongs: 'none' }, "Expected all 5 songs in Luke's view, in place of the public ones");
         },
       );
 
@@ -1144,6 +920,9 @@ try {
           });
         });
       }
+      // Chrome can start its updater. That outlives it, holds the same pipes, and would keep this process waiting.
+      chrome.stdout.destroy();
+      chrome.stderr.destroy();
       await rm(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => {});
     }
   }
