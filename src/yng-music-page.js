@@ -100,7 +100,7 @@ toggle.addEventListener('click', () => player.toggle());
 // After a press with the mouse the keys belong to the page again: space pauses, and does not press the last name once more.
 main.addEventListener('click', (event) => { if (event.detail) event.target.closest('button')?.blur(); });
 
-// The word in the last line leads to Luke's own view.
+// The stroke in the clock leads to Luke's own view.
 const word = document.getElementById('key-word');
 word.addEventListener('click', async () => {
   const { openOwner } = await import('./js/music/owner.js');

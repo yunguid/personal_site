@@ -9,6 +9,7 @@ const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 
 export function createTurntable(root, player, slotOf, onFrame) {
   const [platter, seek, groove, needle, ghost, plate, press, caption, title, time, controls] = ['.platter', '#seek', '.groove', '.needle:not(.ghost)', '.ghost', '.plate', '.press', '.caption', '.title', '.clock', '.controls'].map((name) => root.querySelector(name));
+  const [heard, stroke, whole] = time.children; // the stroke between them is a button, see yng-music-page.js
   const pen = groove.getContext('2d');
   const letters = document.createRange();
   let song = null;
@@ -20,6 +21,7 @@ export function createTurntable(root, player, slotOf, onFrame) {
   let speed = 0;
   let held = null; // where the hand holds the needle, 0 to 1
   let bright = -1; // the groove is bright up to this degree, -1 asks for a new drawing
+  let said = ''; // what the clock shows
   let last = 0;
   let frame = 0;
 
@@ -130,9 +132,11 @@ export function createTurntable(root, player, slotOf, onFrame) {
     const part = held ?? (player.seconds ? player.audio.currentTime / player.seconds : 0);
     needle.style.rotate = `${part * 360}deg`;
     paint(part * 360);
-    const text = player.failed ? 'did not load' : `${clock(part * player.seconds)} / ${clock(player.seconds)}`;
-    if (time.textContent !== text) {
-      time.textContent = text;
+    const times = player.failed ? ['did not load', ''] : [clock(part * player.seconds), clock(player.seconds)];
+    if (said !== times.join()) {
+      said = times.join();
+      [heard.textContent, whole.textContent] = times;
+      stroke.hidden = player.failed;
       if (document.activeElement !== seek) tellSlider(); // a slider that speaks each second is a nuisance
     }
     onFrame(part);

@@ -5,7 +5,11 @@
   display: none;
 }
 
-/* The number, in the running text where the word was */
+/* The number takes the place of the clock while it is typed */
+
+.clock:has(.owner-key) > :not(.owner-key) {
+  display: none;
+}
 
 button[aria-busy="true"],
 .owner-key input:read-only {

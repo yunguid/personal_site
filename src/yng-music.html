@@ -29,7 +29,7 @@
         <div class="press" aria-hidden="true"></div>
       </div>
       <div class="caption">
-        <p><span class="title" role="status"></span> <span class="clock"></span></p>
+        <p><span class="title" role="status"></span> <span class="clock"><span>0:00</span> <button type="button" id="key-word" tabindex="-1" aria-label="Every song">/</button> <span>0:00</span></span></p>
         <div class="controls">
           <button type="button" id="previous" aria-label="Previous"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h2v12H3zM17 4v12L6.5 10z"/></svg></button>
           <button type="button" id="toggle" aria-label="Play"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5v15L18 10z"/></svg></button>
@@ -40,8 +40,6 @@
 
     <div id="owner" hidden></div>
     <ol id="songs" aria-label="Songs"></ol>
-
-    <footer><button type="button" id="key-word">Music</button> by <a href="/">Luke Young</a></footer>
   </main>
 
   <script type="module" src="/yng-music-page.js"></script>

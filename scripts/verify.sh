@@ -794,7 +794,7 @@ try {
         },
       );
 
-      // The songs page: the starred songs for everyone, and every song behind the word and the number
+      // The songs page: the starred songs for everyone, and every song behind the stroke in the clock and the number
       await checkPage(
         '/yng-music',
         '({ songs: document.getElementById("songs")?.children.length, text: document.body.innerText, word: document.getElementById("key-word")?.tagName })',
@@ -803,7 +803,7 @@ try {
           assert.equal(state.songs, 3, `Expected the 3 starred songs in #songs, got ${JSON.stringify(state)}`);
           for (const title of ['Title gamma', 'Title beta', 'Title alpha']) assert.ok(state.text.includes(title), `Expected the name "${title}" on the page`);
           for (const title of ['Title delta', 'New song']) assert.ok(!state.text.includes(title), `"${title}" has no star and must not show`);
-          assert.equal(state.word, 'BUTTON', 'Expected the word to be a button');
+          assert.equal(state.word, 'BUTTON', 'Expected the stroke in the clock to be a button');
         },
         async () => {
           const send = async (number, expression, isReady) => {

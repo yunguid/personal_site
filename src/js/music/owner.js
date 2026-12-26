@@ -1,4 +1,4 @@
-// Luke's own view: every song, to play, to star and to add to. The page loads this only when the word is pressed.
+// Luke's own view: every song, to play, to star and to add to. The page loads this only when the stroke in the clock is pressed.
 import '../../styles/components/owner-list.css';
 
 const VIEW_KEY = 'yngMusicKey';
@@ -9,7 +9,7 @@ let view = null; // Stays when it is closed, so that the next press shows it at 
 let opening = false;
 
 /**
- * Called at every press of the word. Opens the view, or closes it again.
+ * Called at every press of the word, which is the stroke in the clock. Opens the view, or closes it again.
  * word: the button. place: an element for the view. While it is open, <html> has the class owner-open and #songs is gone.
  * player: the page's one player, { play(song, songs), toggle(), current(), onChange(listener) }.
  * onChange(songs): a star changed. songs is the new public list, because the CDN can hold the old one for a minute.

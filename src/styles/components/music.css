@@ -217,6 +217,18 @@ html {
   color: var(--color-text-secondary);
 }
 
+/* The stroke between the times opens Luke's own view. It looks like the rest of the clock, and a finger may miss it a little. */
+#main #key-word {
+  position: relative;
+  cursor: text;
+}
+
+#key-word::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem -0.875rem -0.5rem;
+}
+
 .controls {
   display: flex;
   margin-inline-end: -12px;
@@ -323,22 +335,6 @@ html {
   }
 }
 
-/* His name leads home */
-
-footer {
-  margin-block-start: 2.5rem;
-  color: var(--color-text-muted);
-  text-shadow: var(--text-shadow);
-}
-
-#main #key-word {
-  cursor: text;
-}
-
-footer a {
-  color: var(--color-text-secondary);
-}
-
 @media (hover: hover) {
   .platter:hover .ghost {
     opacity: 0.6;
@@ -349,8 +345,7 @@ footer a {
   }
 
   #songs button:hover,
-  .controls button:hover,
-  footer a:hover {
+  .controls button:hover {
     color: var(--color-text-primary);
   }
 }
@@ -404,7 +399,7 @@ footer a {
 
   #songs,
   #owner {
-    grid-area: 1 / 2 / span 2;
+    grid-area: 1 / 2;
   }
 
   #songs {
@@ -415,14 +410,6 @@ footer a {
   #songs button {
     font-size: clamp(1rem, 1.7vw, 1.0625rem);
     scroll-margin-block: var(--edge);
-  }
-
-  /* On one line with the last names */
-  footer {
-    grid-area: 2 / 1;
-    align-self: end;
-    margin: 0;
-    line-height: var(--row);
   }
 }
 
