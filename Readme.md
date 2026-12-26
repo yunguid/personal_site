@@ -4,7 +4,7 @@ Source repository for [yng.sh](https://yng.sh), built with Vite and Vercel serve
 
 ## Routes
 
-- `/` serves the homepage with the index, bio, projects, work history, piano recordings, music productions, books, and the WebGL fluid background.
+- `/` serves the homepage. It is one plain file, `src/index.html`, without a script of its own. Edit the text there.
 - `/montana_gallery` serves the Bob Marshall Wilderness photo gallery and lightbox.
 - `/music` (`/yng-music` until December 2026, which forwards) serves the songs Luke starred, and his own view of every song with stars and upload.
 

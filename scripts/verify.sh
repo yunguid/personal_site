@@ -180,7 +180,6 @@ const MIME_TYPES = {
 
 const srcDir = resolve(rootDir, 'src');
 const publicDir = resolve(rootDir, 'public');
-const indexHtmlPath = resolve(srcDir, 'index.html');
 const musicHtmlPath = resolve(srcDir, 'music.html');
 
 function resolveSrcOrPublic(urlPathname) {
@@ -238,14 +237,6 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
     res.statusCode = 200;
     res.end(`export default ${JSON.stringify(raw)};`);
-    return;
-  }
-
-  if (filePath === indexHtmlPath) {
-    const html = injectStylesheet(await readFile(filePath, 'utf8'), '/styles/main.css');
-    res.setHeader('Content-Type', MIME_TYPES['.html']);
-    res.statusCode = 200;
-    res.end(html);
     return;
   }
 
@@ -738,42 +729,9 @@ try {
 
       await checkPage(
         '/index.html',
-        '({ work: document.querySelectorAll("#work-container .resume-item").length, piano: document.querySelectorAll("#piano-grid .music-item").length, prod: document.querySelectorAll("#production-list .custom-audio-player").length, books: document.querySelectorAll("#books-grid .book-card").length, main: Boolean(document.querySelector("main#main")) })',
-        (counts) => counts.work > 0 && counts.piano > 0 && counts.prod > 0 && counts.books > 0,
-        (counts) => {
-          assert.ok(counts.work > 0, `Expected work items, got ${JSON.stringify(counts)}`);
-          assert.ok(counts.piano > 0, `Expected piano items, got ${JSON.stringify(counts)}`);
-          assert.ok(counts.prod > 0, `Expected production players, got ${JSON.stringify(counts)}`);
-          assert.ok(counts.books > 0, `Expected book cards, got ${JSON.stringify(counts)}`);
-          assert.ok(counts.main, 'Homepage must include <main id="main">');
-        },
-        async () => {
-          const beforePage = await evalValue('document.getElementById("piano-page-info")?.textContent?.trim() || ""');
-          assert.equal(beforePage, '1 / 3', `Expected initial piano pagination "1 / 3", got "${beforePage}"`);
-          await evalValue('document.getElementById("piano-next-btn")?.click()');
-          const afterPage = await pollValue(
-            'document.getElementById("piano-page-info")?.textContent?.trim() || ""',
-            (text) => text === '2 / 3',
-            2000,
-          );
-          assert.equal(afterPage, '2 / 3', `Expected pagination click to advance to "2 / 3", got "${afterPage}"`);
-
-          // The buttons stay in one place on every page of a list, on a desktop and on a phone.
-          for (const width of [1280, 390]) {
-            await cdp('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
-            const places = await evalValue(`['piano-', 'prod-', ''].map((list) => {
-              const [previous, next] = ['prev-btn', 'next-btn'].map((name) => document.getElementById(list + name));
-              while (!previous.disabled) previous.click();
-              const seen = new Set();
-              for (;; next.click()) {
-                seen.add(next.getBoundingClientRect().top + scrollY);
-                if (next.disabled) return seen.size;
-              }
-            })`);
-            assert.deepEqual(places, [1, 1, 1], `Expected piano, productions and books not to move at ${width} px`);
-          }
-          await cdp('Emulation.clearDeviceMetricsOverride');
-        },
+        '["projects", "work", "music"].map((id) => document.querySelectorAll(`#${id} li`).length)',
+        (counts) => counts.every(Boolean),
+        (counts) => assert.ok(counts.every(Boolean), `Expected projects, work and music on the homepage, got ${counts}`),
       );
 
       await checkPage(
@@ -884,7 +842,7 @@ try {
       await cdp('Page.navigate', { url: 'https://yng.sh/' });
       const gallery = await reported(({ did }) => did.some(([name, , photo, seconds]) => name === 'photo' && photo === '1' && seconds >= 1));
       assert.deepEqual([gallery.site, gallery.path, gallery.device, gallery.robot], ['yng', '/montana_gallery', 'computer', 'names itself a robot']);
-      await pollValue('document.querySelectorAll("#work-container .resume-item").length', (count) => count > 0);
+      await pollValue('document.querySelectorAll("#work li").length', (count) => count > 0);
       await evalValue('document.getElementById("work").scrollIntoView({ behavior: "instant" })');
       await new Promise(r => setTimeout(r, 1200));
       await cdp('Page.navigate', { url: 'about:blank' });

@@ -2,129 +2,74 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Luke Young</title>
-  <meta name="description" content="Luke Young is a New York-based Computer Science student at Georgetown University building AI systems, creative technology, and music.">
+  <meta name="description" content="Toy projects, work and music.">
   <link rel="canonical" href="https://yng.sh/">
-  <meta name="theme-color" content="#00000d">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Luke Young">
-  <meta property="og:description" content="New York-based Computer Science student at Georgetown University building AI systems, creative technology, and music.">
+  <meta property="og:description" content="Toy projects, work and music.">
   <meta property="og:url" content="https://yng.sh/">
   <meta property="og:image" content="https://yng.sh/assets/img/headshot2.jpeg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Luke Young">
-  <meta name="twitter:description" content="New York-based Computer Science student at Georgetown University building AI systems, creative technology, and music.">
-  <meta name="twitter:image" content="https://yng.sh/assets/img/headshot2.jpeg">
+  <style>
+    body { max-width: 40rem; margin: 2.5rem auto 4rem; padding: 0 1rem; background: #fff; color: #111; font: 1.0625rem/1.45 "Times New Roman", Times, serif; }
+    h1 { margin: 0 0 1rem; font-size: 1.75rem; }
+    h2 { margin: 2rem 0 .6rem; font-size: 1.3rem; }
+    p { margin: .6rem 0; }
+    ul { margin: .6rem 0; padding-left: 1.2rem; }
+    li { margin: .3rem 0; }
+    a { color: #0366d6; }
+  </style>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <canvas id="glcanvas" aria-hidden="true"></canvas>
+  <main id="main">
+    <h1>Luke Young</h1>
+    <p>I studied computer science at Georgetown and live in New York. I play piano, produce music, lift, and spend time outdoors. During the summer after my junior year, I took a trip to the <a href="/montana_gallery">Bob Marshall Wilderness in Montana</a>.</p>
+    <p><a href="mailto:luke@yng.sh">Email</a> · <a href="https://github.com/yunguid">GitHub</a></p>
 
-  <div class="page">
-    <header class="opening">
-      <h1>Luke Young</h1>
-      <a href="#about" class="scroll-arrow" id="scroll-arrow" aria-label="Scroll to content">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M7 13l5 5 5-5M7 6l5 5 5-5"/>
-        </svg>
-      </a>
-    </header>
-
-    <nav class="site-index" aria-label="Primary">
+    <section id="projects">
+      <h2>Toy projects</h2>
       <ul>
-        <li><a href="#about">About</a></li>
-        <li><a href="#work">Work</a></li>
-        <li><a href="#music">Music</a></li>
-        <li><a href="#books">Books</a></li>
+        <li><a href="https://bubba.yng.sh/painting-arm/">Painting arm</a></li>
+        <li><a href="https://bubba.yng.sh/necklace/">Star coin necklace</a></li>
+        <li><a href="https://bubba.yng.sh/seal/">Seal</a></li>
+        <li><a href="https://vangelis.yng.sh/">Synth</a></li>
+        <li><a href="https://art.yng.sh/">Gallery</a></li>
       </ul>
+    </section>
+
+    <section id="work">
+      <h2>Work</h2>
       <ul>
-        <li><a href="https://vangelis.yng.sh/" target="_blank" rel="noopener noreferrer" class="external-link"><span>Synth</span><svg class="external-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.25 4.25h6.5v6.5"/><path d="M4.25 11.75 11.75 4.25"/></svg></a></li>
-        <li><a href="https://art.yng.sh/" target="_blank" rel="noopener noreferrer" class="external-link"><span>Art</span><svg class="external-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.25 4.25h6.5v6.5"/><path d="M4.25 11.75 11.75 4.25"/></svg></a></li>
+        <li>AI Software Engineer, <a href="https://www.catalystops.com/">Catalyst Operations &amp; Analytics</a>, January 2025 to present</li>
+        <li>Software Engineer Intern, <a href="https://quikirr.com/">Quikirr</a>, May to September 2024</li>
+        <li>Lead Developer (contract), <a href="https://www.allumare.io/">Allumare</a>, May to September 2024</li>
+        <li>Software Engineer Intern, Jackpine Technologies, June to August 2023</li>
       </ul>
+    </section>
+
+    <section id="music">
+      <h2>Music</h2>
+      <p>I taught myself Ableton in eighth grade and have loved it ever since. <a href="/music">My songs are here</a>. A few more:
+        <a href="https://lukemusicbucket.s3.us-east-2.amazonaws.com/SUNRISE.mp3">Sunrise</a>,
+        <a href="https://lukemusicbucket.s3.us-east-2.amazonaws.com/karlsim.mp3">Karlsim</a>,
+        <a href="https://lukemusicbucket.s3.us-east-2.amazonaws.com/romestreetz.mp3">Romestreetz</a>,
+        <a href="https://lukemusicbucket.s3.us-east-2.amazonaws.com/ubr_drivers.mp3">Drivers</a>,
+        <a href="https://lukemusicbucket.s3.us-east-2.amazonaws.com/baby2.mp3">127</a>.</p>
+      <p>Some recordings of me playing the piano:</p>
       <ul>
-        <li><a href="mailto:luke@yng.sh">Email</a></li>
-        <li><a href="https://github.com/yunguid" target="_blank" rel="noopener noreferrer" class="external-link"><span>GitHub</span><svg class="external-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.25 4.25h6.5v6.5"/><path d="M4.25 11.75 11.75 4.25"/></svg></a></li>
+        <li><a href="https://www.youtube.com/watch?v=mEEgSmhmkiA">R. Schumann, Aufschwung</a>, at Northwell Health</li>
+        <li><a href="https://youtu.be/chliWNkOIIs">C. Debussy, Clair de Lune</a></li>
+        <li><a href="https://www.youtube.com/watch?v=mKvDlsbnnFM">F. Chopin, Nocturne No. 2 in E-flat major</a></li>
+        <li><a href="https://www.youtube.com/watch?v=8jmSxc9Xi1E&amp;t=1s">W. Mozart, Fantaisie in D minor</a></li>
+        <li><a href="https://www.youtube.com/watch?v=D0DGwUpkVF4">A. Dvorak, Violin Sonatina, Op. 100</a></li>
       </ul>
-    </nav>
-
-    <main id="main">
-      <!-- About Section -->
-      <section id="about" class="section" aria-labelledby="about-heading">
-        <h2 id="about-heading" class="section-title">About</h2>
-        <div class="about-content">
-          <p>NYC-based Computer Science student at Georgetown University, specializing in AI and creative technology. I have built GPU-accelerated transcription systems, AI video tools, and media workflows for production teams.</p>
-          <p>Previously created AI-powered financial analytics tools at <a href="https://quikirr.com/" target="_blank" rel="noopener noreferrer" class="link">Quikirr</a>.</p>
-          <p>Outside of work, I play piano, produce music, lift, and spend time outdoors. During the summer after my junior year, I took a trip to the Bob Marshall Wilderness in Montana. <a href="/montana_gallery.html" class="link">Bob Marshall Wilderness photos</a>.</p>
-        </div>
-      </section>
-
-      <!-- Work Section -->
-      <section id="work" class="section" aria-labelledby="work-heading">
-        <h2 id="work-heading" class="section-title">Work</h2>
-        <div id="work-container" class="work-list"></div>
-      </section>
-
-      <!-- Music Section -->
-      <section id="music" class="section" aria-labelledby="music-heading">
-        <h2 id="music-heading" class="section-title">Music</h2>
-        <p class="section-subtitle">Some recordings of me playing the piano.</p>
-
-        <div id="piano-grid" class="music-grid"></div>
-        <div class="pagination-controls">
-          <button type="button" id="piano-prev-btn" class="nav-btn" aria-label="Previous piano recordings">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5"/></svg>
-          </button>
-          <span id="piano-page-info" class="page-info" aria-live="polite"></span>
-          <button type="button" id="piano-next-btn" class="nav-btn" aria-label="Next piano recordings">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
-          </button>
-        </div>
-
-        <div class="productions-subsection">
-          <div class="section-title-row">
-            <h3>Productions</h3>
-            <a class="section-archive-link" href="/music"><span class="section-archive-text">more tracks</span> <span class="archive-arrow" aria-hidden="true">→</span></a>
-          </div>
-          <p class="section-subtitle">I taught myself Ableton in eighth grade and have loved it ever since.</p>
-          <div id="production-list" class="production-grid"></div>
-          <div class="pagination-controls">
-            <button type="button" id="prod-prev-btn" class="nav-btn" aria-label="Previous productions">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5"/></svg>
-            </button>
-            <span id="prod-page-info" class="page-info" aria-live="polite"></span>
-            <button type="button" id="prod-next-btn" class="nav-btn" aria-label="Next productions">
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Books Section -->
-      <section id="books" class="section" aria-labelledby="books-heading">
-        <h2 id="books-heading" class="section-title">Books</h2>
-        <div id="books-grid" class="book-grid"></div>
-        <div class="pagination-controls">
-          <button type="button" id="prev-btn" class="nav-btn" aria-label="Previous books">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5"/></svg>
-          </button>
-          <span id="page-info" class="page-info" aria-live="polite"></span>
-          <button type="button" id="next-btn" class="nav-btn" aria-label="Next books">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
-          </button>
-        </div>
-      </section>
-
-      <footer class="site-footer">
-        &copy; 2026 Luke Young
-      </footer>
-    </main>
-  </div>
-
-  <script type="module" src="/main.js"></script>
+    </section>
+  </main>
 
   <!-- Counts visits: public/pulse.js -->
   <script async src="/pulse.js" data-site="yng"></script>

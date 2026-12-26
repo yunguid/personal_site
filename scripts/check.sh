@@ -98,7 +98,7 @@ const htmlSpecs = [
   { file: 'src/index.html', baseDirs: ['src', 'public'] },
   { file: 'src/montana_gallery.html', baseDirs: ['src', 'public'] },
   { file: 'src/music.html', baseDirs: ['src', 'public'] },
-  { file: 'index.html', baseDirs: ['.', 'public', 'src'] }, // the songs page is in src only
+  { file: 'index.html', baseDirs: ['.', 'public'] },
   { file: 'montana_gallery.html', baseDirs: ['.', 'public'] },
 ];
 
