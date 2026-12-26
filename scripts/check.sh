@@ -31,12 +31,14 @@ done < <(find api src tools js -type f \( -name '*.js' -o -name '*.mjs' \) -prin
 node --check vite.config.js
 node --check sw.js
 node --check public/sw.js
+node --check public/pulse.js
 
 echo "==> Checking JSON/manifest files, CSS/shader imports, and static asset references"
 node --input-type=module - "$ROOT_DIR" <<'JS'
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 const rootDir = process.argv[2];
 
@@ -100,7 +102,6 @@ const htmlSpecs = [
   { file: 'src/index.html', baseDirs: ['src', 'public'] },
   { file: 'src/montana_gallery.html', baseDirs: ['src', 'public'] },
   { file: 'src/yng-music.html', baseDirs: ['src', 'public'] },
-  { file: 'src/analytics.html', baseDirs: ['src', 'public'] },
   { file: 'index.html', baseDirs: ['.', 'public'] },
   { file: 'montana_gallery.html', baseDirs: ['.', 'public'] },
 ];
@@ -189,18 +190,9 @@ for (const match of shaderImports) {
   assert.ok(existsSync(shaderPath), `src/js/webgl/FluidSimulation.js: missing shader ${match[1]}`);
 }
 
-// Verify vercel.json enforces X-Robots-Tag noindex and Cache-Control no-store on analytics routes
-const vercelConfig = JSON.parse(readFileSync(join(rootDir, 'vercel.json'), 'utf8'));
-assert.ok(Array.isArray(vercelConfig.headers), 'vercel.json: headers array required');
-for (const expectedPrefix of ['/analytics', '/api/analytics-']) {
-  const rule = vercelConfig.headers.find(h => typeof h.source === 'string' && h.source.startsWith(expectedPrefix));
-  assert.ok(rule, `vercel.json: missing header rule for ${expectedPrefix}*`);
-  const headers = rule.headers || [];
-  const robotsHeader = headers.find(h => String(h.key || '').toLowerCase() === 'x-robots-tag');
-  assert.ok(robotsHeader && /\bnoindex\b/i.test(robotsHeader.value || ''), `vercel.json: ${expectedPrefix}* missing X-Robots-Tag noindex header`);
-  const cacheHeader = headers.find(h => String(h.key || '').toLowerCase() === 'cache-control');
-  assert.ok(cacheHeader && /\bno-store\b/i.test(cacheHeader.value || ''), `vercel.json: ${expectedPrefix}* missing Cache-Control no-store header`);
-}
+// Four sites load the counter on every page
+const counterBytes = gzipSync(readFileSync(join(rootDir, 'public/pulse.js')), { level: 9 }).length;
+assert.ok(counterBytes <= 2560, `public/pulse.js: ${counterBytes} bytes gzipped, at most 2560`);
 
 // Verify public/images.json entries exist in public/
 const imagesManifest = JSON.parse(readFileSync(join(rootDir, 'public/images.json'), 'utf8'));

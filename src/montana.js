@@ -137,6 +137,7 @@ const PHOTO_META = {
 const GRID_SIZES = '(max-width: 559px) calc(100vw - 2rem), (max-width: 959px) calc(50vw - 2.25rem), 328px';
 const EAGER_ABOVE_FOLD_COUNT = 6;
 const SWIPE_MIN_DISTANCE = 48;
+const LONGEST_LOOK = 300; // seconds, after that nobody is in front of the photo any more
 
 let currentIndex = 0;
 let loadToken = 0;
@@ -196,49 +197,18 @@ function preloadNextNeighbor(index) {
   preloader.src = url;
 }
 
+/** Tell the statistics how long the open photo was looked at. */
 function flushPhotoDwell() {
   if (!activePhotoView) return;
-  const ms = Math.max(0, Math.round(performance.now() - activePhotoView.startedAt));
-  const { index, file } = activePhotoView;
+  const { index, startedAt } = activePhotoView;
+  const seconds = Math.min(LONGEST_LOOK, Math.round((performance.now() - startedAt) / 1000));
   activePhotoView = null;
-  if (ms > 0) {
-    window.yngTrack?.('montana_dwell', { index, file, ms });
-  }
+  if (seconds > 0) window.pulse?.('photo', String(index + 1), seconds);
 }
 
-function beginPhotoView(index, imageName, meta) {
+function beginPhotoView(index) {
   flushPhotoDwell();
-  const file = imageName.replace(/\.jpe?g$/i, '.webp');
-  activePhotoView = {
-    index,
-    file,
-    startedAt: performance.now()
-  };
-  window.yngTrack?.('montana_open', {
-    index,
-    file,
-    caption: meta.caption
-  });
-}
-
-function scheduleAnalytics() {
-  const loadTracker = () => {
-    import('./js/analytics/tracker.js')
-      .then((m) => m.initAnalytics?.())
-      .catch(() => {});
-  };
-  const schedule = () => {
-    if (typeof window.requestIdleCallback === 'function') {
-      window.requestIdleCallback(loadTracker, { timeout: 2500 });
-    } else {
-      window.setTimeout(loadTracker, 400);
-    }
-  };
-  if (document.readyState === 'complete') {
-    schedule();
-  } else {
-    window.addEventListener('load', schedule, { once: true });
-  }
+  activePhotoView = { index, startedAt: performance.now() };
 }
 
 function initGallery() {
@@ -295,7 +265,7 @@ function updateLightboxImage() {
   const thumbs = thumbnailSources(imageName);
   const fullUrl = fullSource(imageName);
 
-  beginPhotoView(currentIndex, imageName, meta);
+  beginPhotoView(currentIndex);
 
   if (lightboxCounter) {
     lightboxCounter.textContent = `${currentIndex + 1} / ${imageNames.length}`;
@@ -419,7 +389,6 @@ function setupSwipeNavigation() {
 
 document.addEventListener('DOMContentLoaded', () => {
   initGallery();
-  scheduleAnalytics();
 
   const closeBtn = document.querySelector('.lightbox-close');
   const prevBtn = document.querySelector('.lightbox-prev');
@@ -453,12 +422,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.visibilityState === 'hidden') {
       flushPhotoDwell();
     } else if (lightbox && lightbox.open && !activePhotoView) {
-      const imageName = imageNames[currentIndex];
-      activePhotoView = {
-        index: currentIndex,
-        file: imageName.replace(/\.jpe?g$/i, '.webp'),
-        startedAt: performance.now()
-      };
+      beginPhotoView(currentIndex);
     }
   });
 

@@ -19,6 +19,7 @@ const VOLUME_MUTED_ICON = `<svg class="glyph-vol-muted" width="16" height="16" v
 
 const BAR_COUNT = 28;
 const activePlayers = new Set();
+window.addEventListener('pagehide', () => activePlayers.forEach((player) => player.pause()));
 
 function escapeHtml(text) {
   return String(text ?? '')
@@ -84,6 +85,8 @@ export class AudioPlayer {
     this.index = index;
     this.audio = null;
     this.state = 'idle'; // idle | loading | playing | error
+    this.since = 0; // when it became so, in seconds
+    this.heard = 0; // seconds of sound since the song last stopped
     this.lastVolume = 0.7;
     this.isSeeking = false;
     this.pendingSeekFraction = null;
@@ -316,7 +319,19 @@ export class AudioPlayer {
     }
   }
 
+  /** Add up the seconds of sound. Waiting for more data is not the end of a song. */
+  countHeard(nextState) {
+    const now = performance.now() / 1000;
+    if (this.state === 'playing') this.heard += now - this.since;
+    this.since = now;
+    const seconds = Math.round(this.heard);
+    if (nextState === 'playing' || nextState === 'loading' || seconds === 0) return;
+    this.heard = 0;
+    window.pulse?.('play', this.track.title, seconds);
+  }
+
   setState(nextState, statusMessage = '') {
+    this.countHeard(nextState);
     this.state = nextState;
     this.container.dataset.state = nextState;
 
@@ -408,7 +423,6 @@ export class AudioPlayer {
     }
 
     this.bindMediaSession();
-    window.yngTrack?.('production_play', { title: this.track.title });
 
     const playPromise = this.audio.play();
     if (playPromise && typeof playPromise.then === 'function') {
@@ -439,7 +453,7 @@ export class AudioPlayer {
   destroy() {
     activePlayers.delete(this);
     if (this.audio) {
-      this.audio.pause();
+      this.pause();
       this.audio.removeAttribute('src');
       this.audio.load();
     }

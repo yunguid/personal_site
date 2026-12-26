@@ -12,7 +12,8 @@ Source repository for [yng.sh](https://yng.sh), built with Vite and Vercel serve
 
 - `src/` holds the Vite source entrypoints (`index.html`, `montana_gallery.html`, `yng-music.html`), JavaScript modules, WebGL shaders, CSS partials, and JSON data.
 - `public/` holds static assets copied verbatim into `dist/`, including icons, manifest files, thumbnails, and fallback artwork.
-- `api/` holds Vercel serverless endpoints for the music: the starred songs for everyone (`music-catalog.mjs`), every song (`music-library.mjs`) and the stars (`music-favorites.mjs`) with the number in `YNG_MUSIC_VIEW_KEY`, and uploads to S3 (`music-upload.mjs`) with the key in `YNG_MUSIC_UPLOAD_KEY`.
+- `api/` holds Vercel serverless endpoints for the music: the starred songs for everyone (`music-catalog.mjs`), every song (`music-library.mjs`) and the stars (`music-favorites.mjs`) with the number in `YNG_MUSIC_VIEW_KEY`, and uploads to S3 (`music-upload.mjs`) with the key in `YNG_MUSIC_UPLOAD_KEY`. `pulse.mjs` keeps the visits.
+- `public/pulse.js` counts visits on yng.sh, vangelis.yng.sh, art.yng.sh and bubba.yng.sh. `api/pulse.mjs` checks every report and says what is kept. A page adds what happened on it with `window.pulse?.(name, what, number)`, and the name must stand in `EVENTS` in `api/pulse.mjs`. On localhost the counter does nothing unless `localStorage.pulseLocal` is `1`.
 - `tools/` holds local Node CLI scripts for scanning, syncing, and verifying the YNG Music archive.
 
 ## Local commands

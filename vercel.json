@@ -16,8 +16,7 @@
     ]
   },
   "rewrites": [
-    { "source": "/yng-music", "destination": "/yng-music.html" },
-    { "source": "/analytics", "destination": "/analytics.html" }
+    { "source": "/yng-music", "destination": "/yng-music.html" }
   ],
   "headers": [
     {
@@ -60,18 +59,9 @@
       ]
     },
     {
-      "source": "/analytics(.*)",
+      "source": "/pulse.js",
       "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
-        { "key": "Cache-Control", "value": "no-store" },
-        { "key": "Referrer-Policy", "value": "no-referrer" }
-      ]
-    },
-    {
-      "source": "/api/analytics-(.*)",
-      "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
-        { "key": "Cache-Control", "value": "no-store" }
+        { "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=604800" }
       ]
     }
   ]

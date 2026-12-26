@@ -72,28 +72,6 @@ function initSiteIndex() {
   window.addEventListener('resize', update, { passive: true });
 }
 
-function schedulePrivateAnalytics() {
-  const loadTracker = () => {
-    import('./js/analytics/tracker.js')
-      .then((m) => m.initAnalytics?.())
-      .catch(() => {});
-  };
-
-  const deferAfterLoad = () => {
-    if (typeof window.requestIdleCallback === 'function') {
-      window.requestIdleCallback(loadTracker, { timeout: 2500 });
-    } else {
-      window.setTimeout(loadTracker, 1200);
-    }
-  };
-
-  if (document.readyState === 'complete') {
-    deferAfterLoad();
-  } else {
-    window.addEventListener('load', deferAfterLoad, { once: true });
-  }
-}
-
 document.addEventListener('DOMContentLoaded', () => {
   initApp();
   initScrollArrow();
@@ -108,6 +86,4 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
   });
-
-  schedulePrivateAnalytics();
 });

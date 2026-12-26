@@ -21,7 +21,7 @@ export function createPlayer() {
 
   /** The song is over or was left: say how much of it was heard. */
   function leave() {
-    if (heard > 0) window.yngTrack?.('music_end', { id: song.id, title: song.title, seconds: Math.round(heard), of: Math.round(player.seconds) });
+    if (heard > 0) window.pulse?.('play', song.title, Math.round(heard));
     heard = 0;
   }
 
@@ -124,7 +124,6 @@ export function createPlayer() {
     const step = audio.currentTime - last;
     last = audio.currentTime;
     if (step <= 0 || step > 2) return; // a jump is not listening
-    if (!heard) window.yngTrack?.('music_play', { id: song.id, title: song.title });
     heard += step;
     // The next song starts without a gap when its first seconds are already here
     const next = beside(1).url;

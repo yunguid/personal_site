@@ -26,7 +26,6 @@ Baseline capture against `origin/main` (`708f289`) served locally on `http://127
 
 - `public/assets/img/music/*.png`: 6 files, `1254x1254`, `2.2 MB` to `3.0 MB` each (**14.9 MB total**), displayed at `160x160` (desktop) and `159x159` (mobile) discs.
 - `public/assets/img/montana_pics/`: 18 full-res camera JPEGs (**77 MB**), tracked in git and copied into `dist/` despite unused at runtime.
-- `public/analytics.html`: 60 KB legacy prototype deployed publicly at `/analytics` pointing to `https://your-vercel-app.vercel.app/api` with hardcoded mock metrics.
 - `.vercel/project.json` (`team_T0jbOZn2SkfEsSDj44ILJ57y` / `prj_xXAi2HHlnspps5WNwgnXw2stakw8`) mismatches the allowed personal Vercel scope documented in `AGENTS.md` (`team_I1JJp4YfhZ3GwPk3JBcT7S4q` / `prj_IJns9I4dMOJAnNrmK002tshYypRO`). Reconcile before any deploy.
 
 ## Post-sprint verification (2026-12-25)

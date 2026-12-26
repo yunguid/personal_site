@@ -142,6 +142,3 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
     .then(({ initFluidSimulation }) => { fluid = initFluidSimulation(false, true); })
     .catch(() => document.documentElement.classList.add('no-fluid'));
 }));
-
-const analytics = () => import('./js/analytics/tracker.js').then((module) => module.initAnalytics()).catch(() => {});
-window.addEventListener('load', () => (window.requestIdleCallback ?? setTimeout)(analytics), { once: true });

@@ -21,7 +21,7 @@ fi
 exec node --input-type=module - "$ROOT_DIR" "$CHROME_BIN" <<'JS'
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { existsSync, statSync } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import http from 'node:http';
@@ -67,6 +67,7 @@ registerHooks({
 
 const s3State = {
   objects: new Map(),
+  visits: new Map(), // the bucket yng-visits
   heads: new Map(),
   getError: null,
   etagSeq: 0,
@@ -78,18 +79,19 @@ const { PutObjectCommand, S3Client } = await import('@aws-sdk/client-s3');
 S3Client.prototype.send = async function mockSend(command) {
   const name = command?.constructor?.name || '';
   const input = command?.input || {};
+  const objects = input.Bucket === 'yng-visits' ? s3State.visits : s3State.objects;
   if (name === 'GetObjectCommand') {
     if (s3State.getError) {
       const injected = typeof s3State.getError === 'function' ? s3State.getError(input) : s3State.getError;
       if (injected) throw injected;
     }
-    if (!s3State.objects.has(input.Key)) {
+    if (!objects.has(input.Key)) {
       const err = new Error('NoSuchKey');
       err.name = 'NoSuchKey';
       err.$metadata = { httpStatusCode: 404 };
       throw err;
     }
-    const entry = s3State.objects.get(input.Key);
+    const entry = objects.get(input.Key);
     return {
       ETag: entry.etag,
       Body: { transformToString: async () => entry.body },
@@ -100,7 +102,7 @@ S3Client.prototype.send = async function mockSend(command) {
     s3State.beforePut = null;
     await beforePut?.();
     if (input.IfMatch) {
-      const current = s3State.objects.get(input.Key);
+      const current = objects.get(input.Key);
       if (!current || current.etag !== input.IfMatch) {
         const err = new Error('At least one of the pre-conditions you specified did not hold');
         err.name = 'PreconditionFailed';
@@ -108,7 +110,7 @@ S3Client.prototype.send = async function mockSend(command) {
         throw err;
       }
     }
-    if (input.IfNoneMatch === '*' && s3State.objects.has(input.Key)) {
+    if (input.IfNoneMatch === '*' && objects.has(input.Key)) {
       const err = new Error('PreconditionFailed');
       err.name = 'PreconditionFailed';
       err.$metadata = { httpStatusCode: 412 };
@@ -117,7 +119,7 @@ S3Client.prototype.send = async function mockSend(command) {
     s3State.etagSeq += 1;
     const body = String(input.Body ?? '');
     const etag = `"${createHash('sha256').update(body).update(`:${s3State.etagSeq}`).digest('hex').slice(0, 16)}"`;
-    s3State.objects.set(input.Key, { body, etag });
+    objects.set(input.Key, { body, etag });
     return { ETag: etag };
   }
   if (name === 'HeadObjectCommand') {
@@ -131,22 +133,17 @@ S3Client.prototype.send = async function mockSend(command) {
     return meta;
   }
   if (name === 'ListObjectsV2Command') {
-    const prefix = String(input.Prefix || '');
-    const Contents = [];
-    for (const key of s3State.objects.keys()) {
-      if (!prefix || key.startsWith(prefix)) {
-        Contents.push({ Key: key, LastModified: new Date() });
-      }
-    }
-    Contents.sort((a, b) => a.Key.localeCompare(b.Key));
-    return { Contents, IsTruncated: false };
+    const keys = [...objects.keys()].sort().filter(key => key.startsWith(input.Prefix || '') && key > (input.StartAfter || ''));
+    const listed = keys.slice(0, input.MaxKeys ?? 1000);
+    const Contents = listed.map(Key => ({ Key, Size: Buffer.byteLength(objects.get(Key).body), LastModified: new Date() }));
+    return { Contents, IsTruncated: listed.length < keys.length };
   }
   if (name === 'DeleteObjectsCommand') {
-    const objects = input.Delete?.Objects || [];
-    for (const obj of objects) {
-      if (obj?.Key) s3State.objects.delete(obj.Key);
+    const deleted = input.Delete?.Objects || [];
+    for (const obj of deleted) {
+      if (obj?.Key) objects.delete(obj.Key);
     }
-    return { Deleted: objects };
+    return { Deleted: deleted };
   }
   throw new Error(`Unexpected S3 command in mock: ${name}`);
 };
@@ -154,15 +151,16 @@ S3Client.prototype.send = async function mockSend(command) {
 process.env.YNG_MUSIC_UPLOAD_KEY = 'test-upload-key';
 process.env.YNG_MUSIC_FAVORITES_KEY = ''; // Not set, so it must not open anything to a request without a key.
 process.env.YNG_MUSIC_VIEW_KEY = '2468'; // Made up. The real number never stands in this public repository.
-process.env.YNG_ANALYTICS_KEY = 'test-analytics-key';
+process.env.AWS_SECRET_ACCESS_KEY = 'test-secret';
 
 const { CATALOG_KEY, FAVORITES_KEY } = await import(pathToFileURL(join(rootDir, 'api/_music-shared.mjs')).href);
 const catalogHandler = (await import(pathToFileURL(join(rootDir, 'api/music-catalog.mjs')).href)).default;
 const libraryHandler = (await import(pathToFileURL(join(rootDir, 'api/music-library.mjs')).href)).default;
 const favoritesHandler = (await import(pathToFileURL(join(rootDir, 'api/music-favorites.mjs')).href)).default;
 const uploadHandler = (await import(pathToFileURL(join(rootDir, 'api/music-upload.mjs')).href)).default;
-const analyticsIngestHandler = (await import(pathToFileURL(join(rootDir, 'api/analytics-ingest.mjs')).href)).default;
-const analyticsDataHandler = (await import(pathToFileURL(join(rootDir, 'api/analytics-data.mjs')).href)).default;
+const { default: livePulseHandler, pulse } = await import(pathToFileURL(join(rootDir, 'api/pulse.mjs')).href);
+const reader = generateKeyPairSync('ed25519');
+const pulseHandler = pulse(reader.publicKey);
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -193,9 +191,7 @@ function resolveSrcOrPublic(urlPathname) {
       ? 'yng-music.html'
       : clean === '/montana_gallery'
         ? 'montana_gallery.html'
-        : clean === '/analytics'
-          ? 'analytics.html'
-          : clean.replace(/^\/+/, '');
+        : clean.replace(/^\/+/, '');
   const candidates = [mapped];
   if (!extname(mapped) && !mapped.endsWith('/')) {
     candidates.push(`${mapped}.html`);
@@ -233,8 +229,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/music-library') return libraryHandler(req, res);
   if (url.pathname === '/api/music-favorites') return favoritesHandler(req, res);
   if (url.pathname === '/api/music-upload') return uploadHandler(req, res);
-  if (url.pathname === '/api/analytics-ingest') return analyticsIngestHandler(req, res);
-  if (url.pathname === '/api/analytics-data') return analyticsDataHandler(req, res);
+  if (url.pathname === '/api/pulse') return pulseHandler(req, res);
 
   // Vercel makes the small covers. Here any picture will do.
   const filePath = resolveSrcOrPublic(url.pathname === '/_vercel/image' ? '/favicon.svg' : url.pathname);
@@ -433,175 +428,115 @@ try {
     assert.deepEqual([...s3State.objects], before);
   }
 
-  // Private analytics API contract checks
+  // Visits: what a page may report, what is kept of it, and who may read it
   {
-    const sampleBatch = (sessionId) => ({
-      kind: 'pageview',
-      pvId: `pv-${sessionId}`,
-      sessionId,
-      visitorId: 'verify-vis-1',
-      visitCount: 1,
-      fpHash: 'fpverify01',
-      sentAt: Date.now(),
-      page: { path: '/', title: 'Luke Young', referrerHost: 'Direct', navType: 'navigate' },
-      env: {
-        vw: 1440,
-        vh: 900,
-        dpr: 2,
-        gpuRenderer: 'Apple M3 Pro',
-        webgl2: true,
-        scheme: 'dark',
-        langs: ['en-US'],
-      },
-      engagement: {
-        wallMs: 14000,
-        activeMs: 12000,
-        maxScrollPct: 68,
-        sections: { about: 5000, work: 7000 },
-      },
-      rum: {
-        ttfb: 45,
-        fcp: 210,
-        lcp: 390,
-        cls: 0.002,
-        fluid: { active: true, paused: false, qualityTier: 'high', avgFps: 60 },
-      },
-      events: [
-        { type: 'click', ts: Date.now() - 2000, tag: 'a', text: 'Music', href: '/yng-music', section: 'music', x: 0.42, y: 0.35, dy: 0.48 },
-      ],
-    });
-
-    const ingestHeaders = {
-      'Content-Type': 'application/json',
-      'x-forwarded-for': '203.0.113.10',
-      'x-vercel-ip-country': 'US',
-      'x-vercel-ip-country-region': 'NY',
-      'x-vercel-ip-city': 'New%20York',
-      'x-vercel-ip-latitude': '40.7128',
-      'x-vercel-ip-longitude': '-74.0060',
-      'x-vercel-ip-as-number': '15169',
-      'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-      'accept-language': 'en-US,en;q=0.9',
+    const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1';
+    const report = {
+      v: 2, site: 'art', view: '0123456789abcdef', n: 0, path: '/dali', host: 'www.google.com', link: 'www.google.com/', tag: null,
+      times: 1, away: 0, w: 402, h: 700, dpr: 3, touch: true, lang: 'pt-BR', tz: 'America/Sao_Paulo', robot: false,
+      open: 9000.4, used: 9500, depth: 100.4, parts: { wall: 8000.2, dust: 0 }, speed: { ttfb: 30.2, fcp: 99_999, cls: 0.12345 },
+      did: [['painting', 1200, 'Lobster Telephone', 6], ['walk', 5000, null, 2], ['go', 9000, 'www.tate.org.uk/art/'], ['typed', 1, 'a password']], cookies: 'all of them',
     };
-
-    const badMethod = await fetch(`${baseUrl}/api/analytics-ingest`, { method: 'GET' });
-    assert.equal(badMethod.status, 405);
-    assert.equal(badMethod.headers.get('allow'), 'POST');
-
-    const badJson = await fetch(`${baseUrl}/api/analytics-ingest`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: '{invalid-json',
-    });
-    assert.equal(badJson.status, 400);
-
-    const oversized = await fetch(`${baseUrl}/api/analytics-ingest`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pad: 'x'.repeat(70000) }),
-    });
-    assert.equal(oversized.status, 413);
-
-    const ingestOk = await fetch(`${baseUrl}/api/analytics-ingest`, {
-      method: 'POST',
-      headers: ingestHeaders,
-      body: JSON.stringify(sampleBatch('verify-sess-1')),
-    });
-    assert.equal(ingestOk.status, 204);
-    assert.equal(ingestOk.headers.get('cache-control'), 'no-store');
-    assert.match(ingestOk.headers.get('x-robots-tag') || '', /\bnoindex\b/i);
-
-    for (const headers of [{}, { Authorization: 'Bearer wrong-key' }]) {
-      const unauth = await fetch(`${baseUrl}/api/analytics-data`, { headers });
-      assert.equal(unauth.status, 401);
-      assert.equal(unauth.headers.get('cache-control'), 'no-store');
-      assert.match(unauth.headers.get('x-robots-tag') || '', /\bnoindex\b/i);
-    }
-
-    // Missing header on Web Headers must never coerce to "null"
-    const prevAnalyticsKey = process.env.YNG_ANALYTICS_KEY;
-    process.env.YNG_ANALYTICS_KEY = 'null';
-    const nullAuthRes = makeMemoryResponse();
-    await analyticsDataHandler({
-      method: 'GET',
-      url: '/api/analytics-data?period=7d',
-      headers: new Headers(),
-    }, nullAuthRes);
-    assert.equal(nullAuthRes.statusCode, 401);
-    assert.equal(nullAuthRes.headers.get('cache-control'), 'no-store');
-    assert.match(nullAuthRes.headers.get('x-robots-tag') || '', /\bnoindex\b/i);
-
-    // Fallback to YNG_MUSIC_UPLOAD_KEY when YNG_ANALYTICS_KEY is unset
-    delete process.env.YNG_ANALYTICS_KEY;
-    const fallbackRes = await fetch(`${baseUrl}/api/analytics-data?period=7d`, {
-      headers: { 'x-yng-analytics-key': 'test-upload-key' },
-    });
-    process.env.YNG_ANALYTICS_KEY = prevAnalyticsKey;
-    assert.equal(fallbackRes.status, 200);
-
-    // Authenticated overview (KPIs, geo, sessions)
-    const overviewRes = await fetch(`${baseUrl}/api/analytics-data?period=7d&bots=all`, {
-      headers: { Authorization: 'Bearer test-analytics-key' },
-    });
-    assert.equal(overviewRes.status, 200);
-    assert.equal(overviewRes.headers.get('cache-control'), 'no-store');
-    assert.match(overviewRes.headers.get('x-robots-tag') || '', /\bnoindex\b/i);
-    const overview = await overviewRes.json();
-    assert.ok(overview.kpis.sessions >= 1, `Expected >=1 analytics session, got ${JSON.stringify(overview.kpis)}`);
-    assert.ok(overview.kpis.pageviews >= 1);
-    assert.ok(overview.geo.clusters.some(c => c.country === 'US' && c.city === 'New York'));
-    assert.ok(overview.sessions.some(s => s.sessionId === 'verify-sess-1'));
-
-    // Session dossier
-    const dossierRes = await fetch(`${baseUrl}/api/analytics-data?session=verify-sess-1`, {
-      headers: { 'x-yng-analytics-key': 'test-analytics-key' },
-    });
-    assert.equal(dossierRes.status, 200);
-    const dossier = await dossierRes.json();
-    assert.equal(dossier.summary.sessionId, 'verify-sess-1');
-    assert.equal(dossier.headers.ip, '203.0.113.10');
-    assert.ok(Array.isArray(dossier.timeline) && dossier.timeline.length > 0);
-
-    // Export JSON
-    const exportRes = await fetch(`${baseUrl}/api/analytics-data?period=7d&format=export`, {
-      headers: { Authorization: 'Bearer test-analytics-key' },
-    });
-    assert.equal(exportRes.status, 200);
-    assert.match(exportRes.headers.get('content-disposition') || '', /attachment; filename="yng-analytics-7d-/);
-    const exported = await exportRes.json();
-    assert.ok(Array.isArray(exported.rawBatches) && exported.rawBatches.length >= 1);
-    assert.ok(exported.summary.kpis.sessions >= 1);
-
-    // Purge stored telemetry, verify cleared, then re-seed 1 batch for Chrome smoke test
-    const purgeRes = await fetch(`${baseUrl}/api/analytics-data`, {
+    const send = (body, headers) => fetch(`${baseUrl}/api/pulse`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer test-analytics-key',
+        origin: 'https://art.yng.sh', 'user-agent': PHONE, 'x-real-ip': '203.0.113.7',
+        'x-vercel-ip-country': 'BR', 'x-vercel-ip-city': 'S%C3%A3o%20Paulo', 'x-vercel-ip-latitude': '-23.5475', 'x-vercel-ip-longitude': '-46.6361', ...headers,
       },
-      body: JSON.stringify({ action: 'purge', beforeDays: 0 }),
+      body: typeof body === 'string' ? body : JSON.stringify(body),
     });
-    assert.equal(purgeRes.status, 200);
-    const purged = await purgeRes.json();
-    assert.equal(purged.ok, true);
-    assert.ok(purged.deletedCount >= 1);
+    const newest = () => JSON.parse([...s3State.visits.values()].at(-1).body);
 
-    const afterPurgeRes = await fetch(`${baseUrl}/api/analytics-data?period=all&fresh=1`, {
-      headers: { Authorization: 'Bearer test-analytics-key' },
-    });
-    assert.equal(afterPurgeRes.status, 200);
-    const afterPurge = await afterPurgeRes.json();
-    assert.equal(afterPurge.kpis.sessions, 0);
+    const clock = Date.now;
+    const midnight = Date.UTC(2026, 11, 27);
+    try {
+      Date.now = () => midnight - 1000;
+      assert.equal((await send(report)).status, 204);
+      const [key] = s3State.visits.keys();
+      assert.match(key, /^2026-12-26\/1798329599000-[0-9a-f]{8}\.json$/);
+      const { who, ...kept } = newest();
+      assert.match(who, /^[0-9a-f]{16}$/);
+      assert.deepEqual(kept, {
+        v: 2, site: 'art', view: '0123456789abcdef', n: 0, path: '/dali', host: 'google.com', link: 'google.com',
+        times: 1, w: 402, h: 700, dpr: 3, touch: true, lang: 'pt-BR', tz: 'America/Sao_Paulo',
+        open: 9000, used: 9000, depth: 100, parts: { wall: 8000 }, speed: { ttfb: 30, cls: 0.1235 },
+        did: [['painting', 1200, 'Lobster Telephone', 6], ['walk', 5000, null, 2], ['go', 9000, 'tate.org.uk/art', null]],
+        at: midnight - 1000, country: 'BR', city: 'São Paulo', lat: -23.55, lng: -46.64, device: 'phone', os: 'iOS', browser: 'Safari', mine: false,
+      });
 
-    const reseed = await fetch(`${baseUrl}/api/analytics-ingest`, {
-      method: 'POST',
-      headers: ingestHeaders,
-      body: JSON.stringify(sampleBatch('verify-sess-chrome')),
+      // The name of a visitor holds for one day. For 35 minutes after midnight the old one stands beside the new one.
+      Date.now = () => midnight;
+      await send(report);
+      const next = newest();
+      assert.equal(next.was, who);
+      assert.notEqual(next.who, who);
+      Date.now = () => midnight + 35 * 60_000;
+      await send(report);
+      assert.equal(newest().who, next.who);
+      assert.equal(newest().was, undefined);
+      await send(report, { 'x-real-ip': '203.0.113.8' });
+      assert.notEqual(newest().who, next.who);
+
+      const before = s3State.visits.size;
+      for (const [status, why, body, headers] of [
+        [403, 'a foreign page', report, { origin: 'https://example.com' }],
+        [403, 'a page of ours that does not count', report, { origin: 'https://other.yng.sh' }],
+        [415, 'a form', report, { 'content-type': 'application/x-www-form-urlencoded' }],
+        [413, 'more than 16 KB', { ...report, more: 'x'.repeat(16_384) }],
+        [400, 'broken JSON', '{"v":2'],
+        [400, 'nothing', 'null'],
+        [400, 'an unknown site', { ...report, site: 'music' }],
+        [400, 'the site of another address', { ...report, site: 'yng' }],
+        [400, 'no page view', { ...report, view: '../../etc' }],
+      ]) assert.equal((await send(body, headers)).status, status, why);
+      assert.equal(s3State.visits.size, before, 'What is refused must not be kept');
+
+      // Luke's own browsers carry a mark, on all four sites
+      const marked = (await fetch(`${baseUrl}/api/pulse?me=1`)).headers.get('set-cookie');
+      assert.match(marked, /^pulse=mine; Domain=yng\.sh; .*Secure; HttpOnly/);
+      assert.match((await fetch(`${baseUrl}/api/pulse?me=0`)).headers.get('set-cookie'), /^pulse=; .*Max-Age=0;/);
+      await send(report, { cookie: marked.split(';')[0] });
+      assert.equal(newest().mine, true);
+    } finally {
+      Date.now = clock;
+    }
+
+    // Only the one reader gets an answer, and only to the question that was signed a moment ago
+    const question = (since, { time = Date.now(), signed = since, key = reader.privateKey } = {}) => ({
+      'x-stats-time': String(time),
+      'x-stats-sign': sign(null, Buffer.from(`GET /api/pulse?since=${signed}\n${time}`), key).toString('base64'),
     });
-    assert.equal(reseed.status, 204);
+    const ask = (since, how) => fetch(`${baseUrl}/api/pulse?since=${since}`, { headers: question(since, how) });
+    assert.equal((await ask(0)).status, 200);
+    assert.equal((await ask(0, { key: generateKeyPairSync('ed25519').privateKey })).status, 401, 'another key');
+    assert.equal((await ask(0, { time: Date.now() - 61_000 })).status, 401, 'an old question');
+    assert.equal((await ask(0, { signed: midnight })).status, 401, 'a changed address');
+    assert.equal((await fetch(`${baseUrl}/api/pulse?since=0`)).status, 401, 'no signature');
+    assert.equal((await fetch(`${baseUrl}/api/pulse`)).status, 400);
+    const live = makeMemoryResponse();
+    await livePulseHandler({ method: 'GET', url: '/api/pulse?since=0', headers: question(0) }, live);
+    assert.equal(live.statusCode, 401, 'yng.sh must know only the key of the real reader');
+
+    // At most 400 at a time and never more than Vercel sends. The next question begins where this answer ends.
+    for (let i = 0; i < 1100; i++) {
+      const at = midnight + 86_400_000 + i;
+      s3State.visits.set(`2026-12-28/${at}-00000000.json`, { body: JSON.stringify({ at, text: 'x'.repeat(i < 450 ? 10 : 15_000) }) });
+    }
+    const read = [];
+    for (let since = 0, more = true; more; since = read.at(-1).at + 1) {
+      const res = await ask(since);
+      const text = await res.text();
+      assert.ok(text.length < 4_500_000, `an answer of ${text.length} bytes`);
+      const got = JSON.parse(text);
+      assert.ok(got.reports.length <= 400);
+      read.push(...got.reports);
+      more = got.more;
+    }
+    assert.deepEqual(read.map(({ at }) => at), [...s3State.visits.keys()].sort().map(key => Number(key.slice(11, 24))));
+    s3State.visits.clear();
   }
 
-  console.log('verify: API contract checks PASS (music + analytics)');
+  console.log('verify: API contract checks PASS (music + visits)');
 
   // 2. Headless Chrome smoke verification against src/ + public/ + local API
   if (!chromeBin) {
@@ -666,6 +601,18 @@ try {
           events.push(msg);
           if (msg.method === 'Fetch.requestPaused') {
             const { requestId, request } = msg.params;
+            if (request.url.startsWith('https://yng.sh/')) {
+              // Visits count only at the real address, so it is answered from here.
+              const { pathname } = new URL(request.url);
+              const { method, headers, postData: body } = request;
+              fetch(baseUrl + pathname, { method, headers, body }).then(async res => cdp('Fetch.fulfillRequest', {
+                requestId,
+                responseCode: res.status,
+                responseHeaders: [{ name: 'Content-Type', value: res.headers.get('content-type') ?? '' }],
+                body: Buffer.from(await res.arrayBuffer()).toString('base64'),
+              })).catch(() => {});
+              return;
+            }
             const isHttp = request.url.startsWith('http://') || request.url.startsWith('https://');
             if (isHttp && !request.url.startsWith(baseUrl)) {
               cdp('Fetch.fulfillRequest', {
@@ -882,30 +829,33 @@ try {
         },
       );
 
-      // Private analytics console: verify locked Auth Gate renders cleanly, then unlock against mock API
-      await checkPage(
-        '/analytics',
-        '({ gateVisible: !document.getElementById("auth-gate")?.hidden, consoleHidden: Boolean(document.getElementById("console-shell")?.hidden), hasInput: Boolean(document.getElementById("auth-key-input")) })',
-        (state) => state.gateVisible && state.consoleHidden && state.hasInput,
-        (state) => {
-          assert.ok(state.gateVisible && state.consoleHidden && state.hasInput, `Expected analytics auth gate, got ${JSON.stringify(state)}`);
-        },
-        async () => {
-          await evalValue('(() => { const input = document.getElementById("auth-key-input"); input.value = "test-analytics-key"; document.getElementById("auth-form").requestSubmit(); })()');
-          const unlocked = await pollValue(
-            '({ gateHidden: Boolean(document.getElementById("auth-gate")?.hidden), consoleVisible: !document.getElementById("console-shell")?.hidden, kpis: document.querySelectorAll("#kpi-grid .kpi-card").length, sessions: document.querySelectorAll("#sessions-tbody tr").length })',
-            (state) => state.gateHidden && state.consoleVisible && state.kpis > 0 && state.sessions > 0,
-            5000,
-          );
-          assert.ok(
-            unlocked?.gateHidden && unlocked?.consoleVisible && unlocked.kpis > 0 && unlocked.sessions > 0,
-            `Expected analytics console to unlock with KPIs and sessions, got ${JSON.stringify(unlocked)}`,
-          );
-        },
-      );
+      // One visit at the real address: a photo in the gallery, then the work section of the homepage. Leaving a page reports the rest.
+      assert.equal(s3State.visits.size, 0, 'The checks above must not count as visits');
+      const reported = async (test) => {
+        for (const start = Date.now(); Date.now() - start < 8000; await new Promise(r => setTimeout(r, 50))) {
+          const found = [...s3State.visits.values()].map(({ body }) => JSON.parse(body)).find(test);
+          if (found) return found;
+        }
+        return assert.fail(`No such report: ${test}, only ${JSON.stringify([...s3State.visits.values()])}`);
+      };
+      await cdp('Page.navigate', { url: 'https://yng.sh/montana_gallery' });
+      await pollValue('document.querySelectorAll("#gallery .gallery-item").length', (count) => count === 18);
+      await evalValue('document.querySelector("#gallery .gallery-item").click()');
+      await new Promise(r => setTimeout(r, 1200));
+      await evalValue('document.querySelector(".lightbox-close").click()');
+      await cdp('Page.navigate', { url: 'https://yng.sh/' });
+      const gallery = await reported(({ did }) => did.some(([name, , photo, seconds]) => name === 'photo' && photo === '1' && seconds >= 1));
+      assert.deepEqual([gallery.site, gallery.path, gallery.device, gallery.robot], ['yng', '/montana_gallery', 'computer', 'names itself a robot']);
+      await pollValue('document.querySelectorAll("#work-container .resume-item").length', (count) => count > 0);
+      await evalValue('document.getElementById("work").scrollIntoView({ behavior: "instant" })');
+      await new Promise(r => setTimeout(r, 1200));
+      await cdp('Page.navigate', { url: 'about:blank' });
+      const home = await reported(({ path, parts }) => path === '/' && parts.work > 1000);
+      assert.notEqual(home.view, gallery.view);
+      assert.equal(home.who, gallery.who);
 
       ws.close();
-      console.log('verify: headless Chrome styled desktop+mobile smoke checks PASS (index, montana_gallery, yng-music, analytics)');
+      console.log('verify: headless Chrome styled desktop+mobile smoke checks PASS (index, montana_gallery, yng-music, one counted visit)');
     } finally {
       if (chrome.exitCode === null) {
         chrome.kill('SIGTERM');

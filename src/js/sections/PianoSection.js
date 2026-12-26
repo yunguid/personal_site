@@ -35,9 +35,7 @@ export function initPianoSection() {
         <div class="music-item-meta">${metaText}</div>
       `;
 
-      item.addEventListener('click', () => {
-        window.yngTrack?.('piano_click', { title: track.title });
-      });
+      item.addEventListener('click', () => window.pulse?.('play', track.title));
 
       return item;
     },
