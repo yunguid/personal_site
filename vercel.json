@@ -15,8 +15,8 @@
       }
     ]
   },
-  "rewrites": [
-    { "source": "/yng-music", "destination": "/yng-music.html" }
+  "redirects": [
+    { "source": "/yng-music{/}?", "destination": "/music", "permanent": true }
   ],
   "headers": [
     {
@@ -41,13 +41,7 @@
       ]
     },
     {
-      "source": "/yng-music",
-      "headers": [
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
-      ]
-    },
-    {
-      "source": "/yng-music.html",
+      "source": "/music{/}?",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
       ]

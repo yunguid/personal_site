@@ -1,7 +1,7 @@
 User-agent: *
 Allow: /
 Allow: /montana_gallery
-Disallow: /yng-music
+Disallow: /music
 Disallow: /api/
 
 Sitemap: https://yng.sh/sitemap.xml

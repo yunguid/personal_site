@@ -1,7 +1,7 @@
 // Luke's own view: every song, to play, to star and to add to. The page loads this only when the stroke in the clock is pressed.
 import '../../styles/components/owner-list.css';
 
-export const VIEW_KEY = 'yngMusicKey'; // yng-music-page.js asks for it too
+export const VIEW_KEY = 'yngMusicKey'; // music-page.js asks for it too
 const UPLOAD_KEY = 'yngMusicUploadKey'; // The name the page has always used, so a browser that could upload still can.
 const DEGREES = 360;
 

@@ -9,7 +9,7 @@ const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 
 export function createTurntable(root, player, slotOf, onFrame) {
   const [platter, seek, groove, needle, ghost, plate, press, caption, title, time, controls] = ['.platter', '#seek', '.groove', '.needle:not(.ghost)', '.ghost', '.plate', '.press', '.caption', '.title', '.clock', '.controls'].map((name) => root.querySelector(name));
-  const [heard, stroke, whole] = time.children; // the stroke between them is a button, see yng-music-page.js
+  const [heard, stroke, whole] = time.children; // the stroke between them is a button, see music-page.js
   const pen = groove.getContext('2d');
   const letters = document.createRange();
   let song = null;

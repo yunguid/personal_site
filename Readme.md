@@ -6,11 +6,11 @@ Source repository for [yng.sh](https://yng.sh), built with Vite and Vercel serve
 
 - `/` serves the homepage with the index, bio, projects, work history, piano recordings, music productions, books, and the WebGL fluid background.
 - `/montana_gallery` serves the Bob Marshall Wilderness photo gallery and lightbox.
-- `/yng-music` serves the songs Luke starred, and his own view of every song with stars and upload.
+- `/music` (`/yng-music` until December 2026, which forwards) serves the songs Luke starred, and his own view of every song with stars and upload.
 
 ## Architecture
 
-- `src/` holds the Vite source entrypoints (`index.html`, `montana_gallery.html`, `yng-music.html`), JavaScript modules, WebGL shaders, CSS partials, and JSON data.
+- `src/` holds the Vite source entrypoints (`index.html`, `montana_gallery.html`, `music.html`), JavaScript modules, WebGL shaders, CSS partials, and JSON data.
 - `public/` holds static assets copied verbatim into `dist/`, including icons, manifest files, thumbnails, and fallback artwork.
 - `api/` holds Vercel serverless endpoints for the music: the starred songs for everyone (`music-catalog.mjs`), every song (`music-library.mjs`) and the stars and their order (`music-favorites.mjs`) with the number in `YNG_MUSIC_VIEW_KEY`, and uploads to S3 (`music-upload.mjs`) with the key in `YNG_MUSIC_UPLOAD_KEY`. `pulse.mjs` keeps the visits.
 - `public/pulse.js` counts visits on yng.sh, vangelis.yng.sh, art.yng.sh and bubba.yng.sh. `api/pulse.mjs` checks every report and says what is kept. A page adds what happened on it with `window.pulse?.(name, what, number)`, and the name must stand in `EVENTS` in `api/pulse.mjs`. On localhost the counter does nothing unless `localStorage.pulseLocal` is `1`.

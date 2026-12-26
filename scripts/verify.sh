@@ -181,17 +181,11 @@ const MIME_TYPES = {
 const srcDir = resolve(rootDir, 'src');
 const publicDir = resolve(rootDir, 'public');
 const indexHtmlPath = resolve(srcDir, 'index.html');
-const musicHtmlPath = resolve(srcDir, 'yng-music.html');
+const musicHtmlPath = resolve(srcDir, 'music.html');
 
 function resolveSrcOrPublic(urlPathname) {
   const clean = decodeURIComponent(urlPathname.split('?')[0]);
-  const mapped = clean === '/'
-    ? 'index.html'
-    : clean === '/yng-music'
-      ? 'yng-music.html'
-      : clean === '/montana_gallery'
-        ? 'montana_gallery.html'
-        : clean.replace(/^\/+/, '');
+  const mapped = clean === '/' ? 'index.html' : clean.replace(/^\/+/, '');
   const candidates = [mapped];
   if (!extname(mapped) && !mapped.endsWith('/')) {
     candidates.push(`${mapped}.html`);
@@ -824,7 +818,7 @@ try {
 
       // The songs page: the starred songs for everyone, and every song behind the stroke in the clock and the number
       await checkPage(
-        '/yng-music',
+        '/music',
         '({ songs: document.getElementById("songs")?.children.length, text: document.body.innerText, word: document.getElementById("key-word")?.tagName })',
         (state) => state.songs > 0,
         (state) => {
@@ -899,7 +893,7 @@ try {
       assert.equal(home.who, gallery.who);
 
       ws.close();
-      console.log('verify: headless Chrome styled desktop+mobile smoke checks PASS (index, montana_gallery, yng-music, one counted visit)');
+      console.log('verify: headless Chrome styled desktop+mobile smoke checks PASS (index, montana_gallery, music, one counted visit)');
     } finally {
       if (chrome.exitCode === null) {
         chrome.kill('SIGTERM');

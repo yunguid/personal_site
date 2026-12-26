@@ -77,10 +77,6 @@ function checkLocalRef(ref, baseDirs, context) {
     assert.ok(existsSync(join(rootDir, `${ref}.mjs`)), `${context}: missing ${ref}.mjs`);
     return;
   }
-  if (ref === '/yng-music') {
-    assert.ok(existsSync(join(rootDir, 'src/yng-music.html')), `${context}: missing src/yng-music.html for /yng-music`);
-    return;
-  }
   const clean = decodeURIComponent(ref.split('?')[0].split('#')[0]).replace(/^\/+/, '');
   if (!clean) return;
   const candidates = clean.includes('.') ? [clean] : [clean, `${clean}.html`];
@@ -101,8 +97,8 @@ for (const icon of manifest.icons) {
 const htmlSpecs = [
   { file: 'src/index.html', baseDirs: ['src', 'public'] },
   { file: 'src/montana_gallery.html', baseDirs: ['src', 'public'] },
-  { file: 'src/yng-music.html', baseDirs: ['src', 'public'] },
-  { file: 'index.html', baseDirs: ['.', 'public'] },
+  { file: 'src/music.html', baseDirs: ['src', 'public'] },
+  { file: 'index.html', baseDirs: ['.', 'public', 'src'] }, // the songs page is in src only
   { file: 'montana_gallery.html', baseDirs: ['.', 'public'] },
 ];
 
