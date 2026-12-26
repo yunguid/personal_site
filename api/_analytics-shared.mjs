@@ -1185,7 +1185,7 @@ export function aggregateAnalytics(batches, { period = '7d', bots = 'all', trunc
       cur.totalMs += ms;
     }
   }
-  const sectionOrder = ['about', 'projects', 'work', 'music', 'books', 'music-list', 'gallery', 'main'];
+  const sectionOrder = ['about', 'work', 'music', 'books', 'music-list', 'gallery', 'main'];
   const sectionDwell = Array.from(secMap.values())
     .sort((a, b) => {
       const ia = sectionOrder.indexOf(a.section);
@@ -1230,7 +1230,7 @@ export function aggregateAnalytics(batches, { period = '7d', bots = 'all', trunc
             rage: ev.type === 'rage_click',
           });
         }
-        const linkKey = ev.href || `${ev.tag}:${ev.text || ev.section || 'unlabeled'}`;
+        const linkKey = `${ev.href || ev.tag}:${ev.text || ev.section || 'unlabeled'}`;
         let item = linkMap.get(linkKey);
         if (!item) {
           item = { label: ev.text || ev.href || `<${ev.tag}>`, href: ev.href || '', tag: ev.tag || '', clicks: 0, rageClicks: 0 };

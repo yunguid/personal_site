@@ -113,3 +113,9 @@
     --shadow-border-hover: 0 0 0 1px rgba(255, 255, 240, 0.44);
   }
 }
+
+/* 1 % of the height of the window with its bars shown. Browsers from before 2022 only know vh. */
+:root { --svh: 1vh; }
+@supports (height: 1svh) {
+  :root { --svh: 1svh; }
+}

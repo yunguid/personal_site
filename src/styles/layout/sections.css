@@ -3,12 +3,12 @@
 /* One frame holds the opening, the index and the sections. A single scrim runs behind all of it,
    clear over the opening and dark behind the text, so the fluid shows no seam where the text starts. */
 .page {
-  --opening: 100svh;
+  --opening: calc(100 * var(--svh));
   position: relative;
   z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, var(--content-max)) minmax(0, 1fr);
-  grid-template-rows: var(--opening) auto;
+  grid-template-rows: minmax(var(--opening), auto) auto;
   width: 100%;
   padding-inline: max(var(--container-gutter), (100% - var(--container-max)) / 2);
   padding-block-end: calc(5.5rem + env(safe-area-inset-bottom, 0px));
@@ -40,7 +40,7 @@
   top: var(--space-10);
   align-self: start;
   justify-self: end;
-  text-align: right;
+  min-width: 6rem;
   font-size: 1.125rem;
   line-height: 1.3;
   text-shadow: var(--text-shadow);
@@ -54,6 +54,13 @@
 
 .site-index ul + ul {
   margin-block-start: var(--space-4);
+}
+
+/* A line parts the sections of this page from the sites beside it. */
+.site-index ul:nth-child(2) {
+  margin-block-start: var(--space-3);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border-strong);
 }
 
 .site-index a {
@@ -72,10 +79,14 @@
   color: var(--color-text-primary);
 }
 
+.site-index .external-link {
+  display: inline-flex;
+}
+
 @media (pointer: coarse) {
   .site-index a {
     padding-block: 0.5rem;
-    padding-inline-start: var(--space-6);
+    padding-inline-end: var(--space-6);
   }
 }
 
@@ -183,6 +194,7 @@
 
 .section-title-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-4);
@@ -273,21 +285,7 @@
   text-shadow: var(--text-shadow);
 }
 
-/* Projects: names only */
-.project-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 1.125rem;
-  line-height: 1.35;
-  text-shadow: var(--text-shadow);
-}
-
-.project-list a {
-  padding-block: 0.25rem;
-}
-
-/* A link that leaves the site, under Projects and Work */
+/* A link that leaves the site */
 .external-link {
   display: inline-flex;
   align-items: baseline;

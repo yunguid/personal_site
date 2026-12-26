@@ -18,7 +18,7 @@
 /* Tablet (< 760px): compact opening, 2x3 books grid, single-column productions */
 @media (max-width: 759px) {
   .page {
-    --opening: max(52svh, 23rem);
+    --opening: max(52 * var(--svh), 23rem);
   }
 
   .opening {

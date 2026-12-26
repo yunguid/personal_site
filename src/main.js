@@ -33,7 +33,9 @@ function initScrollArrow() {
 function initSiteIndex() {
   const links = [...document.querySelectorAll('.site-index a[href^="#"]')];
   const sections = links.map((link) => document.querySelector(link.hash));
-  let chosen = -1;
+  const named = () => links.findIndex((link) => link.hash === window.location.hash);
+  let asked = named();
+  let clicked = false;
   let marked = -1;
 
   const update = () => {
@@ -41,22 +43,28 @@ function initSiteIndex() {
     // last 200 px of scrolling this line moves down to the bottom of the window.
     const rest = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
     const line = 160 + Math.max(0, 1 - rest / 200) * (window.innerHeight - 160);
-    const next = chosen < 0 ? sections.findLastIndex((section) => section.getBoundingClientRect().top <= line) : chosen;
+    const tops = sections.map((section) => section.getBoundingClientRect().top);
+    // The section asked for wins over the position: at once after a click, and after Back or on arrival if it is in view.
+    const wins = asked >= 0 && window.scrollY >= 1 && (clicked || (tops[asked] > -1 && tops[asked] <= line));
+    const next = wins ? asked : tops.filter((top) => top <= line).length - 1;
     if (next === marked) return;
     links[marked]?.removeAttribute('aria-current');
     links[next]?.setAttribute('aria-current', 'true');
     marked = next;
   };
-
-  // A section chosen here or with Back and Forward stays marked until the visitor scrolls on.
-  const choose = (hash) => {
-    chosen = links.findIndex((link) => link.hash === hash);
+  const ask = (index, byClick) => {
+    asked = index;
+    clicked = byClick;
     update();
   };
-  links.forEach((link) => link.addEventListener('click', () => choose(link.hash)));
-  window.addEventListener('hashchange', () => choose(window.location.hash));
+
+  links.forEach((link, i) => link.addEventListener('click', (event) => {
+    if (!event.metaKey && !event.ctrlKey && !event.shiftKey) ask(i, true);
+  }));
+  window.addEventListener('hashchange', () => { if (!clicked || asked !== named()) ask(named(), false); });
+  // The visitor moves on: from here only the position counts.
   for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
-    window.addEventListener(type, () => { chosen = -1; }, { passive: true });
+    window.addEventListener(type, () => { asked = -1; clicked = false; }, { passive: true });
   }
 
   update();
