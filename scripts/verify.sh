@@ -763,6 +763,22 @@ try {
             2000,
           );
           assert.equal(afterPage, '2 / 3', `Expected pagination click to advance to "2 / 3", got "${afterPage}"`);
+
+          // The buttons stay in one place on every page of a list, on a desktop and on a phone.
+          for (const width of [1280, 390]) {
+            await cdp('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
+            const places = await evalValue(`['piano-', 'prod-', ''].map((list) => {
+              const [previous, next] = ['prev-btn', 'next-btn'].map((name) => document.getElementById(list + name));
+              while (!previous.disabled) previous.click();
+              const seen = new Set();
+              for (;; next.click()) {
+                seen.add(next.getBoundingClientRect().top + scrollY);
+                if (next.disabled) return seen.size;
+              }
+            })`);
+            assert.deepEqual(places, [1, 1, 1], `Expected piano, productions and books not to move at ${width} px`);
+          }
+          await cdp('Emulation.clearDeviceMetricsOverride');
         },
       );
 

@@ -39,11 +39,11 @@
   }
 
   .book-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --columns: 2;
   }
 
   .production-grid {
-    grid-template-columns: minmax(0, 1fr);
+    --columns: 1;
   }
 }
 
@@ -56,7 +56,7 @@
 
   .music-grid,
   .book-grid {
-    grid-template-columns: minmax(0, 1fr);
+    --columns: 1;
   }
 
   .work-list {

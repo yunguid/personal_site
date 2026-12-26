@@ -2,9 +2,6 @@ import { Pagination } from '../components/Pagination.js';
 import { AudioPlayer } from '../components/AudioPlayer.js';
 import productionsData from '../../data/productions.json';
 
-let currentPlayers = [];
-let renderedPlayers = [];
-
 export function initProductionsSection() {
   const container = document.getElementById('production-list');
   const prevBtn = document.getElementById('prod-prev-btn');
@@ -14,6 +11,7 @@ export function initProductionsSection() {
   if (!container) return;
 
   const { s3BaseUrl, tracks } = productionsData;
+  const players = [];
 
   new Pagination({
     data: tracks,
@@ -33,13 +31,10 @@ export function initProductionsSection() {
         },
         index,
       );
-      renderedPlayers.push(player);
+      players.push(player);
       return playerContainer;
     },
-    onPageChange: () => {
-      currentPlayers.forEach((player) => player.destroy());
-      currentPlayers = renderedPlayers;
-      renderedPlayers = [];
-    },
+    // A song that is out of sight does not go on.
+    onPageChange: () => players.forEach((player) => player.pause()),
   });
 }

@@ -449,13 +449,4 @@ export class AudioPlayer {
     }
     this.setState('idle', '');
   }
-
-  destroy() {
-    activePlayers.delete(this);
-    if (this.audio) {
-      this.pause();
-      this.audio.removeAttribute('src');
-      this.audio.load();
-    }
-  }
 }
