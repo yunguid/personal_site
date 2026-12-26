@@ -13,7 +13,7 @@ export function initWorkSection() {
     item.className = 'resume-item';
 
     const companyMarkup = job.url
-      ? `<a href="${job.url}" target="_blank" rel="noopener noreferrer" class="link resume-company-link"><span>${job.company}</span>${EXTERNAL_ICON}</a>`
+      ? `<a href="${job.url}" target="_blank" rel="noopener noreferrer" class="link external-link"><span>${job.company}</span>${EXTERNAL_ICON}</a>`
       : `<span class="resume-company-plain">${job.company}</span>`;
 
     item.innerHTML = `

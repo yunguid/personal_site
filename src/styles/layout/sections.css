@@ -29,10 +29,7 @@
 }
 
 .opening h1 {
-  margin-inline-start: -0.03em;
-  font-size: clamp(2.75rem, 6.5vw, 5.5rem);
-  line-height: 1;
-  letter-spacing: -0.01em;
+  font-size: clamp(2.125rem, 4.5vw, 3rem);
   text-shadow: var(--text-shadow-lg);
 }
 
@@ -281,25 +278,33 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  font-size: 1.125rem;
+  line-height: 1.35;
+  text-shadow: var(--text-shadow);
 }
 
 .project-list a {
-  display: inline-block;
-  padding-block: 0.125rem;
-  font-size: clamp(1.875rem, 3.6vw, 2.5rem);
-  line-height: 1.2;
-  text-shadow: var(--text-shadow-lg);
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.14em;
-  transition: color var(--duration-fast) ease-out, text-decoration-color var(--duration-fast) ease-out;
+  padding-block: 0.25rem;
 }
 
-@media (hover: hover) {
-  .project-list a:hover {
-    color: var(--color-accent-text-hover);
-    text-decoration-color: currentColor;
+/* A link that leaves the site, under Projects and Work */
+.external-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.2rem;
+}
+
+.external-link .external-icon {
+  flex-shrink: 0;
+  align-self: center;
+  transition-property: transform;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .external-link:hover .external-icon {
+    transform: translate(1.5px, -1.5px);
   }
 }
 
@@ -326,26 +331,6 @@
 
 .resume-company-plain {
   color: var(--color-text-primary);
-}
-
-.resume-company-link {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.2rem;
-}
-
-.resume-company-link .external-icon {
-  flex-shrink: 0;
-  align-self: center;
-  transition-property: transform;
-  transition-duration: var(--duration-fast);
-  transition-timing-function: ease-out;
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .resume-company-link:hover .external-icon {
-    transform: translate(1.5px, -1.5px);
-  }
 }
 
 .resume-date {
