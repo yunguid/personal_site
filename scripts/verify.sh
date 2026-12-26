@@ -909,7 +909,7 @@ try {
       const gallery = await reported(({ did }) => did.some(([name, , photo, seconds]) => name === 'photo' && photo === '1' && seconds >= 1));
       assert.deepEqual([gallery.site, gallery.path, gallery.device, gallery.robot], ['yng', '/montana_gallery', 'computer', 'names itself a robot']);
       await pollValue('document.querySelectorAll("#work-container .resume-item").length', (count) => count > 0);
-      await evalValue('document.getElementById("work").scrollIntoView({ behavior: "instant" })');
+      await evalValue('document.getElementById("work").scrollIntoView({ behavior: "instant", block: "center" })');
       await new Promise(r => setTimeout(r, 1200));
       await cdp('Page.navigate', { url: 'about:blank' });
       const home = await reported(({ path, parts }) => path === '/' && parts.work > 1000);
