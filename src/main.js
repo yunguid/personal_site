@@ -37,9 +37,10 @@ function initSiteIndex() {
   let marked = -1;
 
   const update = () => {
-    // A section counts once its title is near the top. The last screen has no more to scroll, so there the line moves down.
+    // A section counts once its title is within 160 px of the top. The last ones never get there, so over the
+    // last 200 px of scrolling this line moves down to the bottom of the window.
     const rest = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
-    const line = Math.max(160, window.innerHeight - rest);
+    const line = 160 + Math.max(0, 1 - rest / 200) * (window.innerHeight - 160);
     const next = chosen < 0 ? sections.findLastIndex((section) => section.getBoundingClientRect().top <= line) : chosen;
     if (next === marked) return;
     links[marked]?.removeAttribute('aria-current');
@@ -47,8 +48,13 @@ function initSiteIndex() {
     marked = next;
   };
 
-  // A chosen section stays marked until the visitor scrolls on.
-  links.forEach((link, i) => link.addEventListener('click', () => { chosen = i; update(); }));
+  // A section chosen here or with Back and Forward stays marked until the visitor scrolls on.
+  const choose = (hash) => {
+    chosen = links.findIndex((link) => link.hash === hash);
+    update();
+  };
+  links.forEach((link) => link.addEventListener('click', () => choose(link.hash)));
+  window.addEventListener('hashchange', () => choose(window.location.hash));
   for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
     window.addEventListener(type, () => { chosen = -1; }, { passive: true });
   }
