@@ -33,10 +33,6 @@ const MIN_FRAME_MS = 1000 / 60 - 3;
 // while still responding to real window resizes and orientation changes.
 const MOBILE_RESIZE_HEIGHT_THRESHOLD = 120;
 
-const PAUSE_STORAGE_KEY = 'yngFluidPaused';
-const TOGGLE_EVENT_NAME = 'yng:fluid-toggle';
-const STATE_EVENT_NAME = 'yng:fluid-state';
-
 // Bidirectional adaptive quality ladder with bounded longest edges so Retina,
 // ultrawide, and 4K displays never waste fill-rate, plus hysteresis recovery so
 // transient spikes or iOS Low Power Mode never permanently lock low quality.
@@ -119,10 +115,7 @@ let prevE2Y = 0.5;
 let running = false;
 let ready = false;
 let contextLost = false;
-// Tri-state override: null follows prefers-reduced-motion, true = paused, false = running.
-let manualOverride = null;
 let listenersAttached = false;
-let toggleListenerAttached = false;
 let resizePending = false;
 let rafId = 0;
 let compileRafId = 0;
@@ -154,31 +147,6 @@ const pointer = {
   lastMoveAt: 0,
 };
 
-function readStoredOverride() {
-  try {
-    const stored = window.sessionStorage.getItem(PAUSE_STORAGE_KEY);
-    if (stored === '1' || stored === 'true') return true;
-    if (stored === '0' || stored === 'false') return false;
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function writeStoredOverride(override) {
-  try {
-    if (override === true) {
-      window.sessionStorage.setItem(PAUSE_STORAGE_KEY, '1');
-    } else if (override === false) {
-      window.sessionStorage.setItem(PAUSE_STORAGE_KEY, '0');
-    } else {
-      window.sessionStorage.removeItem(PAUSE_STORAGE_KEY);
-    }
-  } catch {
-    // Ignore storage errors in private or sandboxed browsing modes.
-  }
-}
-
 function queryGpuInfo(context) {
   let vendor = '';
   let renderer = '';
@@ -198,14 +166,10 @@ function queryGpuInfo(context) {
   return { vendor, renderer, maxTextureSize };
 }
 
-function getEffectivePaused() {
-  return manualOverride !== null ? manualOverride : reducedMotion.matches;
-}
-
 function getStats() {
   return {
     active: Boolean(ready && running && !contextLost),
-    paused: getEffectivePaused(),
+    paused: reducedMotion.matches,
     reducedMotion: reducedMotion.matches,
     qualityTier: qualityLevel,
     avgFps: emaFrameMs > 0 ? Math.round((1000 / emaFrameMs) * 10) / 10 : 0,
@@ -218,17 +182,6 @@ function getStats() {
     maxTextureSize: gpuMaxTextureSize,
     webgl2: true,
   };
-}
-
-function emitState(forcePaused = null) {
-  const paused = typeof forcePaused === 'boolean' ? forcePaused : getEffectivePaused();
-  document.documentElement.dataset.fluidPaused = paused ? 'true' : 'false';
-  window.dispatchEvent(new CustomEvent(STATE_EVENT_NAME, {
-    detail: {
-      paused,
-      reducedMotion: reducedMotion.matches,
-    },
-  }));
 }
 
 function resetPointer() {
@@ -439,7 +392,7 @@ function splatCapsule(x, y, prevX, prevY, dx, dy, amount, radius) {
 }
 
 function applyPointerWake(dt) {
-  if (!pointer.moved || getEffectivePaused()) return;
+  if (!pointer.moved || reducedMotion.matches) return;
 
   const aspect = canvas.width / Math.max(1, canvas.height);
   const aspectX = aspect >= 1 ? aspect : 1;
@@ -722,7 +675,7 @@ function shouldRun() {
     ready
     && !contextLost
     && document.visibilityState !== 'hidden'
-    && !getEffectivePaused()
+    && !reducedMotion.matches
   );
 }
 
@@ -765,13 +718,10 @@ function onPageShow() {
 }
 
 function onReducedMotionChange() {
-  if (manualOverride === null) {
-    syncRunning();
-    if (!running && ready && !contextLost) {
-      render();
-    }
+  syncRunning();
+  if (!running && ready && !contextLost) {
+    render();
   }
-  emitState();
 }
 
 function onResize() {
@@ -798,7 +748,7 @@ function onResize() {
 }
 
 function onPointerDown(event) {
-  if (!running || getEffectivePaused()) return;
+  if (!running || reducedMotion.matches) return;
   const w = Math.max(1, window.innerWidth);
   const h = Math.max(1, window.innerHeight);
   const u = Math.min(1, Math.max(0, event.clientX / w));
@@ -815,7 +765,7 @@ function onPointerDown(event) {
 }
 
 function onPointerMove(event) {
-  if (!running || getEffectivePaused()) return;
+  if (!running || reducedMotion.matches) return;
   if (event.pointerType !== 'mouse' && event.pointerType !== 'pen' && event.pointerType !== 'touch') {
     return;
   }
@@ -875,17 +825,6 @@ function onPointerUp(event) {
   }
 }
 
-function onToggleEvent(event) {
-  if (!controller) return;
-  const requested = event?.detail?.paused;
-  if (typeof requested === 'boolean') {
-    if (requested) controller.pause();
-    else controller.resume();
-  } else {
-    controller.toggle();
-  }
-}
-
 function onContextLost(event) {
   event.preventDefault();
   contextLost = true;
@@ -917,18 +856,6 @@ function onContextRestored() {
   contextLost = false;
   blit = createBlit(gl);
   initializePrograms(true, initToken);
-}
-
-function attachToggleListener() {
-  if (toggleListenerAttached) return;
-  toggleListenerAttached = true;
-  window.addEventListener(TOGGLE_EVENT_NAME, onToggleEvent);
-}
-
-function detachToggleListener() {
-  if (!toggleListenerAttached) return;
-  toggleListenerAttached = false;
-  window.removeEventListener(TOGGLE_EVENT_NAME, onToggleEvent);
 }
 
 function attachListeners() {
@@ -991,7 +918,6 @@ function fatalFallback(reason) {
   running = false;
   cancelScheduledFrames();
   detachListeners();
-  detachToggleListener();
   disposeTargets();
   disposePrograms();
   blit?.dispose?.();
@@ -1007,7 +933,6 @@ function fatalFallback(reason) {
   controller = null;
   window.__yngFluid = null;
   document.documentElement.classList.add('no-fluid');
-  emitState(true);
 }
 
 function destroy() {
@@ -1017,7 +942,6 @@ function destroy() {
   contextLost = false;
   cancelScheduledFrames();
   detachListeners();
-  detachToggleListener();
   resetPointer();
   disposeTargets();
   disposePrograms();
@@ -1033,7 +957,6 @@ function destroy() {
   }
   formats = null;
   controller = null;
-  manualOverride = null;
   lastWindowWidth = 0;
   lastWindowHeight = 0;
   gpuVendor = '';
@@ -1052,36 +975,6 @@ function destroy() {
   }
 }
 
-function createController() {
-  return {
-    pause() {
-      manualOverride = true;
-      writeStoredOverride(true);
-      resetPointer();
-      syncRunning();
-      emitState();
-    },
-    resume() {
-      manualOverride = false;
-      writeStoredOverride(false);
-      syncRunning();
-      emitState();
-    },
-    toggle() {
-      if (getEffectivePaused()) {
-        this.resume();
-      } else {
-        this.pause();
-      }
-    },
-    isPaused() {
-      return getEffectivePaused();
-    },
-    getStats,
-    destroy,
-  };
-}
-
 function finishInitialization(token) {
   if (token !== initToken || !gl || !canvas) return;
 
@@ -1096,7 +989,7 @@ function finishInitialization(token) {
   ready = true;
   attachListeners();
 
-  // Pre-seed every visitor (normal, paused, and reduced motion) before the first
+  // Pre-seed every visitor (normal and reduced motion) before the first
   // presented frame so the hero never flashes a blank void.
   seed(CONFIG.SEED_SECONDS);
   render();
@@ -1108,7 +1001,6 @@ function finishInitialization(token) {
     }
   });
 
-  emitState();
   syncRunning();
 }
 
@@ -1191,11 +1083,8 @@ export function initFluidSimulation(syncCompile = false) {
   emaFrameMs = 0;
   hasEmitterPrev = false;
 
-  manualOverride = readStoredOverride();
-  controller = createController();
+  controller = { getStats, destroy };
   window.__yngFluid = controller;
-  attachToggleListener();
-  emitState();
 
   const token = ++initToken;
   simTime = 0;
@@ -1212,7 +1101,6 @@ if (import.meta.env.DEV) {
       ...getStats(),
       ready,
       running,
-      manualOverride,
       contextLost,
       qualityLevel,
       recoveryBackoff,

@@ -4,7 +4,7 @@ Source repository for [yng.sh](https://yng.sh), built with Vite and Vercel serve
 
 ## Routes
 
-- `/` serves the homepage with bio, work history, piano recordings, music productions, books, and the WebGL fluid background.
+- `/` serves the homepage with the index, bio, projects, work history, piano recordings, music productions, books, and the WebGL fluid background.
 - `/montana_gallery` serves the Bob Marshall Wilderness photo gallery and lightbox.
 - `/yng-music` serves the unlisted YNG Music archive, audio player, visualizer, favorites sync, and upload flow.
 

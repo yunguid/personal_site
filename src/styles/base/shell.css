@@ -1,4 +1,4 @@
-/* Minimal classic-HTML shared chrome: skip link, opaque quiet fluid toggle, quiet footer */
+/* Minimal classic-HTML shared chrome: skip link, quiet footer */
 
 .skip-link {
   position: fixed;
@@ -23,95 +23,6 @@
   transform: translateY(0);
   opacity: 1;
   pointer-events: auto;
-}
-
-/* Quiet high-contrast ambient motion toggle (WCAG 2.2.2 + AA >= 7.8:1 over fluid) */
-.fluid-toggle-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4375rem;
-  min-height: 34px;
-  padding-block: 0.375rem;
-  padding-inline: 0.75rem;
-  border-radius: var(--radius-pill);
-  border: 1px solid transparent;
-  box-shadow: var(--shadow-border);
-  background-color: var(--color-bg-surface-solid);
-  color: var(--color-text-muted);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1;
-  white-space: nowrap;
-  opacity: 1;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  transition-property: color, background-color, box-shadow;
-  transition-duration: var(--duration-fast);
-  transition-timing-function: ease-out;
-}
-
-/* Extend touch hit area to >= 44px */
-.fluid-toggle-btn::after {
-  content: "";
-  position: absolute;
-  inset-block: -5px;
-  inset-inline: -4px;
-}
-
-.fluid-toggle-btn::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background-color: var(--color-accent-text);
-  transition-property: background-color;
-  transition-duration: var(--duration-fast);
-  transition-timing-function: ease-out;
-}
-
-.fluid-toggle-btn[data-paused="true"],
-.fluid-toggle-btn[aria-pressed="true"] {
-  color: var(--color-text-secondary);
-  box-shadow: var(--shadow-border-active);
-}
-
-.fluid-toggle-btn[data-paused="true"]::before,
-.fluid-toggle-btn[aria-pressed="true"]::before {
-  background-color: var(--color-text-disabled);
-}
-
-.fluid-toggle-label {
-  display: inline-grid;
-  align-items: center;
-}
-
-.fluid-toggle-label > span {
-  grid-area: 1 / 1;
-}
-
-.fluid-toggle-label > [aria-hidden="true"] {
-  visibility: hidden;
-  pointer-events: none;
-}
-
-@media (hover: hover) {
-  .fluid-toggle-btn:hover {
-    color: var(--color-text-primary);
-    background-color: var(--color-bg-raised);
-    box-shadow: var(--shadow-border-hover);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .fluid-toggle-btn {
-    transition-property: scale, color, background-color, box-shadow;
-  }
-
-  .fluid-toggle-btn:not(:disabled):not([aria-disabled="true"]):active {
-    scale: 0.96;
-  }
 }
 
 /* Classic quiet centered monospace footer */

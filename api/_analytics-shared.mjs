@@ -1185,7 +1185,7 @@ export function aggregateAnalytics(batches, { period = '7d', bots = 'all', trunc
       cur.totalMs += ms;
     }
   }
-  const sectionOrder = ['about', 'work', 'music', 'books', 'music-list', 'gallery', 'main'];
+  const sectionOrder = ['about', 'projects', 'work', 'music', 'books', 'music-list', 'gallery', 'main'];
   const sectionDwell = Array.from(secMap.values())
     .sort((a, b) => {
       const ia = sectionOrder.indexOf(a.section);
@@ -1212,7 +1212,6 @@ export function aggregateAnalytics(batches, { period = '7d', bots = 'all', trunc
   const montanaMap = new Map();
   const copiedSnippets = [];
   const errors = [];
-  let fluidToggles = 0;
 
   for (const s of sessions) {
     for (const ev of s._events) {
@@ -1298,8 +1297,6 @@ export function aggregateAnalytics(batches, { period = '7d', bots = 'all', trunc
             cur.dwellCount += 1;
           }
           montanaMap.set(key, cur);
-        } else if (ev.name === 'fluid_toggle') {
-          fluidToggles += 1;
         }
       }
     }
@@ -1431,7 +1428,6 @@ export function aggregateAnalytics(batches, { period = '7d', bots = 'all', trunc
           avgDwellMs: m.dwellCount ? Math.round(m.dwellMs / m.dwellCount) : 0,
         })),
       copiedSnippets: copiedSnippets.sort((a, b) => b.ts - a.ts).slice(0, 40),
-      fluidToggles,
     },
     tech: {
       gpus: topCount(gpuMap, 15, sessions.length),

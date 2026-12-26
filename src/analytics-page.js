@@ -301,7 +301,7 @@ function renderAll() {
   renderMusicContent();
   renderMontanaList(d.content.montanaPhotos);
   renderCopiedSnippets(d.content.copiedSnippets);
-  renderVitalsAndFluid(d.rum, d.content.fluidToggles);
+  renderVitalsAndFluid(d.rum);
   renderTechList();
   renderSessionsTable();
 }
@@ -973,9 +973,7 @@ function vitalRating(name, val) {
   return { cls: 'vital-bad', text: 'Poor' };
 }
 
-function renderVitalsAndFluid(rum, fluidToggles) {
-  $('fluid-toggle-badge').textContent = plural(fluidToggles || 0, 'fluid toggle');
-
+function renderVitalsAndFluid(rum) {
   const metrics = [
     { name: 'TTFB', stat: rum.ttfb, unit: 'ms' },
     { name: 'FCP', stat: rum.fcp, unit: 'ms' },

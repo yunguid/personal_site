@@ -1,10 +1,37 @@
 /* Non-colliding responsive breakpoints for classic darkroom homepage */
 
-/* Tablet (< 760px): compact opening fluid spacer, 2x3 books grid, single-column productions */
+/* No room beside the text: the index stays on the opening */
+@media (max-width: 1119px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: max(var(--container-gutter), (100% - var(--content-max)) / 2);
+  }
+
+  .site-index {
+    grid-column: 1;
+    grid-row: 1;
+    position: static;
+    margin-block-start: calc(var(--space-6) + env(safe-area-inset-top, 0px));
+  }
+}
+
+/* Tablet (< 760px): compact opening, 2x3 books grid, single-column productions */
 @media (max-width: 759px) {
-  .spacer {
-    min-height: 52svh;
-    padding-bottom: var(--space-5);
+  .page {
+    --opening: max(52svh, 23rem);
+  }
+
+  .opening {
+    padding-block-end: var(--space-6);
+  }
+
+  /* The first section already shows below the opening */
+  .scroll-arrow {
+    display: none;
+  }
+
+  #main {
+    padding-block-start: var(--space-8);
   }
 
   .section {
@@ -22,10 +49,6 @@
 
 /* Compact mobile (< 560px): single-column grids, clean vertical rhythm */
 @media (max-width: 559px) {
-  .site-header {
-    margin-bottom: var(--space-10);
-  }
-
   .section-title {
     font-size: 1.375rem;
     margin-bottom: var(--space-5);
@@ -47,7 +70,7 @@
 
 /* Narrow viewports (320px and 200% zoom reflow safety) */
 @media (max-width: 400px) {
-  .content-container {
+  .page {
     padding-inline: 0.875rem;
   }
 

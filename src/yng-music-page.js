@@ -56,7 +56,6 @@ const pagePrevious = document.getElementById('music-page-previous');
 const pageNext = document.getElementById('music-page-next');
 const pageStatus = document.getElementById('music-page-status');
 
-const fluidToggleBtn = document.getElementById('fluid-toggle-btn');
 
 let tracks = [];
 let trackGroups = [];
@@ -85,7 +84,6 @@ const TRANSPORT_DOUBLE_CLICK_MS = 350;
 const FAVORITES_STORAGE_KEY = 'yngMusicFavoriteTracks';
 const FAVORITES_ACCESS_KEY = 'yngMusicFavoritesKey';
 const UPLOAD_ACCESS_KEY = 'yngMusicUploadKey';
-const FLUID_PAUSED_STORAGE_KEY = 'yngFluidPaused';
 const STUDIO_BG_HEX = '#04060f';
 const STREAM_ERROR_MESSAGE = 'Unable to stream this track right now. Try another track.';
 
@@ -138,7 +136,6 @@ let lastNextClickAt = -Infinity;
 let favoriteMutationVersion = 0;
 let favoriteSyncQueue = Promise.resolve();
 let favoriteRemoteExists = false;
-let fluidController = null;
 const shuffleRankByTrackId = new Map();
 
 const visualizerContexts = {
@@ -2038,75 +2035,17 @@ async function loadCatalog() {
 }
 
 // ============================================================================
-// Fluid background wiring (WCAG 2.2.2 Pause Motion control)
+// Fluid background
 // ============================================================================
 
-function syncFluidToggleUi(paused) {
-  if (!fluidToggleBtn) return;
-  const isPaused = Boolean(paused);
-  fluidToggleBtn.dataset.paused = isPaused ? 'true' : 'false';
-  const textEl = fluidToggleBtn.querySelector('.fluid-toggle-text');
-  if (textEl) textEl.textContent = isPaused ? 'Play motion' : 'Pause motion';
-  else fluidToggleBtn.textContent = isPaused ? 'Play motion' : 'Pause motion';
-}
-
-function readInitialFluidPaused() {
-  try {
-    const stored = window.sessionStorage.getItem(FLUID_PAUSED_STORAGE_KEY);
-    if (stored === '1') return true;
-    if (stored === '0') return false;
-  } catch {
-    // Ignore storage restrictions.
-  }
-  return prefersReducedMotion();
-}
-
-function initFluidControl() {
-  syncFluidToggleUi(readInitialFluidPaused());
-
-  fluidToggleBtn?.addEventListener('click', () => {
-    let paused = false;
-    if (fluidController && typeof fluidController.toggle === 'function') {
-      fluidController.toggle();
-      paused = Boolean(fluidController.isPaused?.());
-      syncFluidToggleUi(paused);
-    } else if (window.__yngFluid && typeof window.__yngFluid.toggle === 'function') {
-      window.__yngFluid.toggle();
-      paused = Boolean(window.__yngFluid.isPaused?.());
-      syncFluidToggleUi(paused);
-    } else {
-      window.dispatchEvent(new CustomEvent('yng:fluid-toggle'));
-      paused = fluidToggleBtn.dataset.paused !== 'true';
-      try {
-        window.sessionStorage.setItem(FLUID_PAUSED_STORAGE_KEY, paused ? '1' : '0');
-      } catch {
-        // Ignore storage restrictions.
-      }
-      syncFluidToggleUi(paused);
-    }
-    window.yngTrack?.('fluid_toggle', { paused });
-  });
-
-  window.addEventListener('yng:fluid-state', (event) => {
-    if (typeof event?.detail?.paused === 'boolean') {
-      syncFluidToggleUi(event.detail.paused);
-    }
-  });
-
+function initFluidBackground() {
   requestAnimationFrame(() => {
-    requestAnimationFrame(async () => {
-      try {
-        const { initFluidSimulation } = await import('./js/webgl/FluidSimulation.js');
-        const controller = initFluidSimulation();
-        fluidController = controller || window.__yngFluid || null;
-        if (fluidController && typeof fluidController.isPaused === 'function') {
-          syncFluidToggleUi(fluidController.isPaused());
-        } else if (document.documentElement.classList.contains('no-fluid') && fluidToggleBtn) {
-          fluidToggleBtn.hidden = true;
-        }
-      } catch {
-        if (fluidToggleBtn) fluidToggleBtn.hidden = true;
-      }
+    requestAnimationFrame(() => {
+      import('./js/webgl/FluidSimulation.js')
+        .then(({ initFluidSimulation }) => initFluidSimulation())
+        .catch(() => {
+          document.documentElement.classList.add('no-fluid');
+        });
     });
   });
 }
@@ -2477,5 +2416,5 @@ function initDeferredAnalytics() {
 }
 
 loadCatalog();
-initFluidControl();
+initFluidBackground();
 initDeferredAnalytics();

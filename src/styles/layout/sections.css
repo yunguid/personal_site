@@ -1,40 +1,106 @@
 /* Classic HTML Darkroom Homepage Layout */
 
-/* Opening full-viewport WebGL fluid canvas spacer (no z-index so fixed toggle is never trapped behind content scrim) */
-.spacer {
+/* One frame holds the opening, the index and the sections. A single scrim runs behind all of it,
+   clear over the opening and dark behind the text, so the fluid shows no seam where the text starts. */
+.page {
+  --opening: 100svh;
   position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, var(--content-max)) minmax(0, 1fr);
+  grid-template-rows: var(--opening) auto;
   width: 100%;
-  min-height: 100svh;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: var(--space-8);
-  pointer-events: none;
+  padding-inline: max(var(--container-gutter), (100% - var(--container-max)) / 2);
+  padding-block-end: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 13, 0) calc(var(--opening) - 12rem),
+    rgba(0, 0, 13, 0.68) calc(var(--opening) + 4rem),
+    rgba(0, 0, 13, 0.8) calc(var(--opening) + 18rem)
+  );
 }
 
-/* Motion toggle placement on Home:
-   - Desktop >= 1120px: fixed cleanly inside wide empty right margin (zero overlap with 820px column)
-   - Below 1120px: anchored inside .spacer top-right in document flow so scrolling never covers prose or audio */
-.spacer .fluid-toggle-btn {
-  position: fixed;
-  right: calc(1rem + env(safe-area-inset-right, 0px));
-  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-  z-index: 30;
-  pointer-events: auto;
+/* The fluid leaves two corners dark. The name stands in the lower left one, the index in the upper right one. */
+.opening {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: end;
+  padding-block-end: var(--space-12);
 }
 
-@media (max-width: 1119px) {
-  .spacer .fluid-toggle-btn {
-    position: absolute;
-    top: calc(var(--space-4) + env(safe-area-inset-top, 0px));
-    right: var(--container-gutter);
-    bottom: auto;
-    z-index: 2;
+.opening h1 {
+  margin-inline-start: -0.03em;
+  font-size: clamp(2.75rem, 6.5vw, 5.5rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-shadow: var(--text-shadow-lg);
+}
+
+.site-index {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  position: sticky;
+  top: var(--space-10);
+  align-self: start;
+  justify-self: end;
+  text-align: right;
+  font-size: 1.125rem;
+  line-height: 1.3;
+  text-shadow: var(--text-shadow);
+}
+
+.site-index ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-index ul + ul {
+  margin-block-start: var(--space-4);
+}
+
+.site-index a {
+  display: inline-block;
+  padding-block: 0.25rem;
+  color: var(--color-text-secondary);
+  transition: color var(--duration-fast) ease-out;
+}
+
+/* Beside the text, only the section that is being read stays bright. */
+.site-index:has([aria-current]) a:not([aria-current]) {
+  color: var(--color-text-muted);
+}
+
+.site-index [aria-current] {
+  color: var(--color-text-primary);
+}
+
+@media (pointer: coarse) {
+  .site-index a {
+    padding-block: 0.5rem;
+    padding-inline-start: var(--space-6);
   }
 }
 
+@media (hover: hover) {
+  .site-index a:hover,
+  .site-index:has([aria-current]) a:not([aria-current]):hover {
+    color: var(--color-accent-text-hover);
+  }
+}
+
+#main {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  padding-block-start: var(--space-12);
+}
+
 .scroll-arrow {
-  pointer-events: auto;
+  position: absolute;
+  inset-block-start: calc(var(--opening) - 4.75rem);
+  inset-inline: 0;
+  margin-inline: auto;
   width: 44px;
   height: 44px;
   display: inline-flex;
@@ -96,103 +162,9 @@
   }
 }
 
-/* Main single-column content container with feathered reading scrim */
-.content-container {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  min-height: 100dvh;
-  display: flex;
-  justify-content: center;
-  padding-block-start: var(--space-8);
-  padding-block-end: calc(5.5rem + env(safe-area-inset-bottom, 0px));
-  padding-inline: var(--container-gutter);
-  background:
-    radial-gradient(
-      68% 54% at 50% 42%,
-      rgba(0, 0, 13, 0.42) 0%,
-      rgba(0, 0, 13, 0.22) 60%,
-      rgba(0, 0, 13, 0) 100%
-    ),
-    linear-gradient(
-      to bottom,
-      rgba(0, 0, 13, 0) 0%,
-      rgba(0, 0, 13, 0.68) 4rem,
-      rgba(0, 0, 13, 0.78) 18rem
-    );
-  pointer-events: none;
-}
-
-.black-card {
-  position: relative;
-  width: 100%;
-  max-width: var(--content-max);
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  padding: 0;
-  box-shadow: none;
-  pointer-events: auto;
-  min-width: 0;
-}
-
-/* Classic centered Header */
-.site-header {
-  margin-bottom: var(--space-12);
-  text-align: center;
-  padding-inline: var(--space-2);
-}
-
-.site-header h1 {
-  font-size: clamp(2.125rem, 4.5vw, 3rem);
-  line-height: 1.12;
-  margin-bottom: var(--space-4);
-  text-shadow: var(--text-shadow-lg);
-}
-
-.header-links {
-  margin-top: var(--space-4);
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-2) var(--space-6);
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--color-text-muted);
-  text-shadow: var(--text-shadow);
-}
-
-.header-links a {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding-inline: 0.25rem;
-  border-radius: var(--radius-xs);
-  transition-property: color;
-  transition-duration: var(--duration-fast);
-  transition-timing-function: ease-out;
-}
-
-.header-links a::after {
-  content: "";
-  position: absolute;
-  inset-block: -2px;
-  inset-inline: -6px;
-}
-
-@media (hover: hover) {
-  .header-links a:hover {
-    color: var(--color-text-primary);
-  }
-}
-
-/* Sections */
+/* Sections. A title that was chosen in the index comes to rest beside the first line of the index. */
 .section {
+  scroll-margin-block-start: var(--space-4);
   margin-bottom: var(--space-16);
 }
 
@@ -302,6 +274,33 @@
   max-width: 64ch;
   color: var(--color-text-secondary);
   text-shadow: var(--text-shadow);
+}
+
+/* Projects: names only */
+.project-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-list a {
+  display: inline-block;
+  padding-block: 0.125rem;
+  font-size: clamp(1.875rem, 3.6vw, 2.5rem);
+  line-height: 1.2;
+  text-shadow: var(--text-shadow-lg);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.14em;
+  transition: color var(--duration-fast) ease-out, text-decoration-color var(--duration-fast) ease-out;
+}
+
+@media (hover: hover) {
+  .project-list a:hover {
+    color: var(--color-accent-text-hover);
+    text-decoration-color: currentColor;
+  }
 }
 
 /* Work / Resume Items */

@@ -26,31 +26,6 @@ html:has(.music-archive-page) {
   margin-top: var(--space-4);
 }
 
-/* Inline flow fluid toggle inside archive header actions (zero overlap at all widths) */
-.music-archive-page .music-fluid-toggle {
-  position: relative;
-  right: auto;
-  bottom: auto;
-  top: auto;
-  z-index: auto;
-  min-height: 38px;
-  padding: 0.4375rem 0.75rem;
-  border-radius: var(--radius-sm);
-  background-color: var(--color-bg-surface-solid);
-  color: var(--color-text-secondary);
-  font-size: 0.8125rem;
-  opacity: 1;
-}
-
-.music-archive-page .music-fluid-toggle[data-paused="true"] {
-  color: var(--color-text-primary);
-  box-shadow: var(--shadow-border-active);
-}
-
-.music-archive-page .music-fluid-toggle[data-paused="true"]::before {
-  background-color: var(--color-text-muted);
-}
-
 /* Shared interactive button, icon, and transition primitives */
 .music-action-btn,
 .music-favorites-filter,
@@ -1330,14 +1305,12 @@ html:has(.music-archive-page) {
     text-align: start;
   }
 
-  .music-action-btn,
-  .music-archive-page .music-fluid-toggle {
+  .music-action-btn {
     min-height: 36px;
     padding: 0.375rem 0.625rem;
   }
 
-  .music-action-btn::after,
-  .music-archive-page .music-fluid-toggle::after {
+  .music-action-btn::after {
     inset-block: -4px;
   }
 

@@ -24,32 +24,31 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <canvas id="glcanvas" aria-hidden="true"></canvas>
 
-  <div class="spacer">
-    <button type="button" class="fluid-toggle-btn" id="fluid-toggle-btn" data-paused="false">
-      <span class="fluid-toggle-label">
-        <span aria-hidden="true">Pause motion</span>
-        <span data-fluid-label>Pause motion</span>
-      </span>
-    </button>
-    <a href="#content" class="scroll-arrow" id="scroll-arrow" aria-label="Scroll to content">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M7 13l5 5 5-5M7 6l5 5 5-5"/>
-      </svg>
-    </a>
-  </div>
+  <div class="page">
+    <header class="opening">
+      <h1>Luke Young</h1>
+      <a href="#about" class="scroll-arrow" id="scroll-arrow" aria-label="Scroll to content">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 13l5 5 5-5M7 6l5 5 5-5"/>
+        </svg>
+      </a>
+    </header>
 
-  <main id="main" class="content-container">
-    <div id="content" class="black-card">
-      <!-- Header -->
-      <header class="site-header">
-        <h1>Luke Young</h1>
-        <nav class="header-links" aria-label="Primary">
-          <a href="mailto:luke@yng.sh">Email</a>
-          <a href="https://github.com/yunguid" target="_blank" rel="noopener noreferrer">GitHub</a>
-          <a href="https://vangelis.yng.sh/" target="_blank" rel="noopener noreferrer">Synth</a>
-        </nav>
-      </header>
+    <nav class="site-index" aria-label="Primary">
+      <ul>
+        <li><a href="#about">About</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#work">Work</a></li>
+        <li><a href="#music">Music</a></li>
+        <li><a href="#books">Books</a></li>
+      </ul>
+      <ul>
+        <li><a href="mailto:luke@yng.sh">Email</a></li>
+        <li><a href="https://github.com/yunguid" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+      </ul>
+    </nav>
 
+    <main id="main">
       <!-- About Section -->
       <section id="about" class="section" aria-labelledby="about-heading">
         <h2 id="about-heading" class="section-title">About</h2>
@@ -58,6 +57,15 @@
           <p>Previously created AI-powered financial analytics tools at <a href="https://quikirr.com/" target="_blank" rel="noopener noreferrer" class="link">Quikirr</a>.</p>
           <p>Outside of work, I play piano, produce music, lift, and spend time outdoors. During the summer after my junior year, I took a trip to the Bob Marshall Wilderness in Montana. <a href="/montana_gallery.html" class="link">Bob Marshall Wilderness photos</a>.</p>
         </div>
+      </section>
+
+      <!-- Projects Section -->
+      <section id="projects" class="section" aria-labelledby="projects-heading">
+        <h2 id="projects-heading" class="section-title">Projects</h2>
+        <ul class="project-list">
+          <li><a href="https://art.yng.sh/" target="_blank" rel="noopener noreferrer">Art</a></li>
+          <li><a href="https://vangelis.yng.sh/" target="_blank" rel="noopener noreferrer">Synth</a></li>
+        </ul>
       </section>
 
       <!-- Work Section -->
@@ -118,8 +126,8 @@
       <footer class="site-footer">
         &copy; 2026 Luke Young
       </footer>
-    </div>
-  </main>
+    </main>
+  </div>
 
   <script type="module" src="/main.js"></script>
 
