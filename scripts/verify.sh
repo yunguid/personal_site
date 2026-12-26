@@ -377,6 +377,7 @@ try {
       [{ id: 'nobody', starred: true }, 404],
       [{ id: 'gamma', starred: 'yes' }, 400],
       [{ id: 'gamma', starred: true, wave: wave.slice(4) }, 400],
+      [{ id: 'gamma', starred: true, before: null }, 400],
       ['{not json', 400],
       ['x'.repeat(1024 * 1024 + 1), 413],
     ]) assert.equal((await star(body)).status, status);
@@ -390,6 +391,17 @@ try {
     const parsed = makeMemoryResponse();
     await favoritesHandler({ method: 'PUT', headers: { 'x-yng-key': '2468' }, body: { id: 'delta', starred: false } }, parsed);
     assert.deepEqual(ids({ data: JSON.parse(parsed.body) }), ['gamma', 'beta', 'alpha']);
+
+    // A song takes another place in the list. Without a star on both songs nothing moves, and a star at the same moment stays.
+    const move = (id, before) => star({ id, before });
+    for (const [id, before] of [['alpha', 'gamma'], ['beta', 'delta'], ['delta', 'beta']]) {
+      assert.deepEqual(ids(await move(id, before)), ['alpha', 'gamma', 'beta']);
+    }
+    s3State.beforePut = () => star({ id: 'delta', starred: true });
+    const moved = await move('alpha', null);
+    assert.deepEqual(ids(moved), ['delta', 'gamma', 'beta', 'alpha']);
+    assert.equal(moved.data.songs[1].wave, wave);
+    await star({ id: 'delta', starred: false });
 
     // An upload is signed, then added to the library, and no visitor sees it before it has a star.
     const file = { fileName: 'New_song.mp3', contentType: 'audio/mpeg', sizeBytes: 1024, sha256: 'ab'.repeat(32), durationSeconds: 42 };
@@ -826,6 +838,22 @@ try {
             (state) => state.songs > 0 && state.publicSongs === 'none',
           );
           assert.deepEqual(view, { songs: 5, publicSongs: 'none' }, "Expected all 5 songs in Luke's view, in place of the public ones");
+
+          // Back on the page for everyone, he takes the first song by its disc and puts it in the last place.
+          await evalValue('document.getElementById("key-word").click()');
+          const [first, , last] = await pollValue(`[...document.querySelectorAll('.movable .disc')].map((disc) => {
+            const { x, y, width } = disc.getBoundingClientRect();
+            return { x: x + width / 2, y: y + width / 2 };
+          })`, (discs) => discs.length === 3 && discs[0].x > 0);
+          for (const [type, place] of [['mousePressed', first], ['mouseMoved', last], ['mouseReleased', last]]) {
+            await cdp('Input.dispatchMouseEvent', { type, ...place, button: 'left', buttons: 1, clickCount: 1 });
+          }
+          const order = '[...document.querySelectorAll("#songs .name")].map(({ textContent }) => textContent).join()';
+          assert.equal(await evalValue(order), 'Title beta,Title alpha,Title gamma', 'Expected the first song in the last place');
+          for (const start = Date.now(); Date.now() - start < 4000; await new Promise((r) => setTimeout(r, 50))) {
+            if (JSON.parse(s3State.objects.get(FAVORITES_KEY).body).trackIds.at(-1) === 'gamma') return;
+          }
+          assert.fail('Expected the new order in the storage');
         },
       );
 

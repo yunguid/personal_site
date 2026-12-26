@@ -312,6 +312,26 @@ html {
   mask: radial-gradient(closest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
 }
 
+/* The way back, at the bottom on the left */
+
+#back {
+  position: relative;
+  display: inline-block;
+  margin-block-start: 2rem;
+  color: var(--color-text-secondary);
+  text-shadow: var(--text-shadow);
+}
+
+#back::after {
+  content: "";
+  position: absolute;
+  inset: -0.625rem -0.75rem;
+}
+
+.owner-open #back {
+  display: none;
+}
+
 /* Luke's own view, in the place of the names. On a phone only the name, the time and the keys stay, at the bottom. */
 
 @media not all and (orientation: landscape) and (min-width: 540px) {
@@ -345,7 +365,8 @@ html {
   }
 
   #songs button:hover,
-  .controls button:hover {
+  .controls button:hover,
+  #back:hover {
     color: var(--color-text-primary);
   }
 }
@@ -411,6 +432,15 @@ html {
     font-size: clamp(1rem, 1.7vw, 1.0625rem);
     scroll-margin-block: var(--edge);
   }
+
+  /* It stays in the corner of the window when the names are longer than that. */
+  #back {
+    position: sticky;
+    bottom: var(--edge);
+    grid-area: 1 / 1;
+    place-self: end start;
+    margin: 0;
+  }
 }
 
 /* The whole index on one page, read down its columns. The rows take the height that the window has. */
@@ -438,6 +468,11 @@ html {
 
   .title {
     font-size: 1.5rem;
+  }
+
+  /* On one line with the last names */
+  #back {
+    line-height: var(--row);
   }
 
   /* Not CSS columns: Safari paints the canvases of the later columns in the wrong place. */

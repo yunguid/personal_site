@@ -5,6 +5,31 @@
   display: none;
 }
 
+/* On the page for everyone, a song in Luke's hand on its way to another place */
+
+.movable {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#songs.moving button {
+  cursor: grabbing;
+}
+
+.held {
+  position: relative;
+  z-index: 3; /* over the turntable too */
+}
+
+#songs .held button {
+  color: var(--color-text-primary);
+}
+
+.held .disc {
+  scale: 1.14;
+}
+
 /* The number takes the place of the clock while it is typed */
 
 .clock:has(.owner-key) > :not(.owner-key) {

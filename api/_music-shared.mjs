@@ -188,6 +188,15 @@ export const changeStar = ({ id, starred, wave }) => changeJson(FAVORITES_KEY, (
   };
 }, NO_FAVORITES);
 
+/** Puts a starred song in front of another one, or at the end. When one of the two has no star any more, nothing changes. */
+export const moveStar = ({ id, before }) => changeJson(FAVORITES_KEY, (favorites) => {
+  const trackIds = favorites.trackIds.filter((other) => other !== id);
+  const place = before === null ? trackIds.length : trackIds.indexOf(before);
+  if (place < 0 || trackIds.length === favorites.trackIds.length) return favorites;
+  trackIds.splice(place, 0, id);
+  return { ...favorites, trackIds, updatedAt: new Date().toISOString() };
+}, NO_FAVORITES);
+
 /** Adds an uploaded song. The same file sent again replaces its entry and keeps what else is known, like the cover. */
 export const addTrack = (track) => changeJson(CATALOG_KEY, ({ tracks: before }) => {
   const isSame = (other) => other.s3Key === track.s3Key || other.sha256 === track.sha256;
@@ -219,7 +228,7 @@ const pageSong = (track, waves = {}) => ({
   wave: waves[track.id] || firstWaves[track.id] || null,
 });
 
-/** For visitors: only the starred songs, the newest star first. */
+/** For visitors: only the starred songs, in Luke's order. */
 export function starredSongs(catalog, favorites) {
   const tracks = new Map(catalog.tracks.map((track) => [track.id, track]));
   return favorites.trackIds.filter((id) => tracks.has(id)).map((id) => pageSong(tracks.get(id), favorites.waves));

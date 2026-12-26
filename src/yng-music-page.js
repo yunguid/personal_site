@@ -14,6 +14,15 @@ const rows = new Map(); // song id to its button in the list
 let songs = [];
 let fluid = null;
 
+/** Luke's browsers keep his number, see owner.js. One that keeps nothing at all is not his. */
+function isLuke() {
+  try {
+    return Boolean(localStorage.getItem('yngMusicKey'));
+  } catch {
+    return false;
+  }
+}
+
 const turntable = createTurntable(document.getElementById('turntable'), player, (song) => rows.get(song.id)?.firstChild, (part) => {
   fluid?.push(player.push());
   rows.get(player.current()?.id)?.style.setProperty('--part', part.toFixed(3));
@@ -55,7 +64,8 @@ function fill(starred) {
 }
 
 async function load() {
-  const answer = await fetch('/api/music-catalog');
+  // The CDN can hold an old list for some minutes. Luke sees his changes at once.
+  const answer = await fetch(`/api/music-catalog${isLuke() ? `?now=${Date.now()}` : ''}`);
   if (!answer.ok) throw new Error(`The list answered ${answer.status}`);
   fill((await answer.json()).songs);
 }
@@ -100,12 +110,27 @@ toggle.addEventListener('click', () => player.toggle());
 // After a press with the mouse the keys belong to the page again: space pauses, and does not press the last name once more.
 main.addEventListener('click', (event) => { if (event.detail) event.target.closest('button')?.blur(); });
 
+// Back to where the visitor was on this site. Everyone else lands at the music on the home page, which is the address of the link.
+document.getElementById('back').addEventListener('click', (event) => {
+  const cameFromHere = history.length > 1 && document.referrer.startsWith(`${location.origin}/`);
+  if (!cameFromHere || event.metaKey || event.ctrlKey || event.shiftKey) return;
+  event.preventDefault();
+  history.back();
+});
+
 // The stroke in the clock leads to Luke's own view.
 const word = document.getElementById('key-word');
 word.addEventListener('click', async () => {
   const { openOwner } = await import('./js/music/owner.js');
-  openOwner({ word, place: document.getElementById('owner'), player, onChange: fill });
+  await openOwner({ word, place: document.getElementById('owner'), player, onChange: fill });
+  if (isLuke()) letReorder();
 });
+
+let ordering = null;
+function letReorder() {
+  ordering ??= import('./js/music/reorder.js').then(({ reorder }) => reorder(list, () => songs, fill));
+}
+if (isLuke()) letReorder();
 
 /** Plays the song before or after this one. The list and the focus follow. */
 function walk(by) {
