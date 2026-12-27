@@ -5,32 +5,34 @@
   const IDLE = 30_000;
   const EVERY = 20_000;
   const AWAY = 1_800_000;
+  const DAY = 86_400_000;
   let report, opened, counted, until, next, errors, unseen, seen;
 
   const safe = (fn) => (...args) => { try { return fn(...args); } catch {} };
   const on = (names, fn) => names.split(' ').forEach((name) => addEventListener(name, safe(fn), { capture: true, passive: true }));
   const watch = safe((type, fn) => new PerformanceObserver(safe((list) => list.getEntries().forEach(fn))).observe({ type, buffered: true, durationThreshold: 16 }));
-  const ours = (host) => host.endsWith('yng.sh');
-  const where = () => location.hash[1] === '/' ? location.hash.slice(1) : location.pathname; // Synth: #/editor
+  const ours = (host) => /(^|\.)yng\.sh$/.test(host);
+  const where = () => (location.hash[1] === '/' ? location.hash.slice(1) : location.pathname).split(/[?#]/)[0]; // Synth: #/editor
 
-  // Stays in the browser: how many visits, days between the last two, a date.
+  // Stays in the browser: how many visits, days between the last two, the time of the last sign of life.
   const visits = safe((arrives) => {
     if (navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
     const now = Date.now();
     let [times, away, last] = (localStorage.pulse || '0,0,0').split(',').map(Number);
-    if (arrives && now - last > AWAY) {
+    const gone = now - last;
+    if (arrives && gone > AWAY) {
       times++;
-      away = last && Math.floor((now - last) / 86_400_000);
+      away = last && Math.floor(gone / DAY);
     }
     localStorage.pulse = [times, away, now];
-    return { times, away };
+    return { times, away, gone: gone < AWAY ? gone : undefined };
   });
 
   const start = (from) => {
     report = {
       v: 2, site: script.dataset.site, view: crypto.randomUUID().slice(-17).replace('-', ''), n: 0, path: where(), ...from, ...visits(true),
-      w: innerWidth, h: innerHeight, dpr: devicePixelRatio, touch: matchMedia('(pointer: coarse)').matches,
-      lang: navigator.language, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, robot: navigator.webdriver,
+      dpr: devicePixelRatio, touch: matchMedia('(pointer: coarse)').matches,
+      lang: navigator.language, robot: navigator.webdriver,
       used: 0, depth: 0, parts: {}, speed: window.LayoutShift ? { cls: 0 } : {}, did: [],
     };
     opened = counted = Date.now();
@@ -71,8 +73,9 @@
   const send = () => {
     look();
     visits();
-    report.open = counted - opened;
-    navigator.sendBeacon(new URL('/api/pulse', script.src), JSON.stringify(report));
+    // Slow the first time, so not while the page loads.
+    const now = { open: counted - opened, w: innerWidth, h: innerHeight, tz: Intl.DateTimeFormat().resolvedOptions().timeZone };
+    navigator.sendBeacon(new URL('/api/pulse', script.src), JSON.stringify({ ...report, ...now }));
     report.n++;
     report.did = [];
     next = counted + EVERY;
@@ -129,7 +132,8 @@
     window.pulse = safe(note);
   };
 
-  if (window.pulse || !(ours(location.hostname) || safe(() => localStorage.pulseLocal === '1')())) return;
+  // In a frame the page around it counts.
+  if (window.pulse || self !== top || !(ours(location.hostname) || safe(() => localStorage.pulseLocal === '1')())) return;
   on('visibilitychange', () => {
     if (!report) return begin();
     if (!document.hidden) return act();

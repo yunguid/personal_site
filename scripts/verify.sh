@@ -151,14 +151,15 @@ S3Client.prototype.send = async function mockSend(command) {
 process.env.YNG_MUSIC_UPLOAD_KEY = 'test-upload-key';
 process.env.YNG_MUSIC_FAVORITES_KEY = ''; // Not set, so it must not open anything to a request without a key.
 process.env.YNG_MUSIC_VIEW_KEY = '2468'; // Made up. The real number never stands in this public repository.
-process.env.AWS_SECRET_ACCESS_KEY = 'test-secret';
 
 const { CATALOG_KEY, FAVORITES_KEY } = await import(pathToFileURL(join(rootDir, 'api/_music-shared.mjs')).href);
 const catalogHandler = (await import(pathToFileURL(join(rootDir, 'api/music-catalog.mjs')).href)).default;
 const libraryHandler = (await import(pathToFileURL(join(rootDir, 'api/music-library.mjs')).href)).default;
 const favoritesHandler = (await import(pathToFileURL(join(rootDir, 'api/music-favorites.mjs')).href)).default;
 const uploadHandler = (await import(pathToFileURL(join(rootDir, 'api/music-upload.mjs')).href)).default;
-const { default: livePulseHandler, pulse } = await import(pathToFileURL(join(rootDir, 'api/pulse.mjs')).href);
+const pulseUrl = pathToFileURL(join(rootDir, 'api/pulse.mjs')).href;
+const { default: livePulseHandler, pulse } = await import(pulseUrl);
+const storedReports = () => [...s3State.visits].filter(([key]) => !key.startsWith('.keys/')).map(([key, { body }]) => ({ key, ...JSON.parse(body) }));
 const reader = generateKeyPairSync('ed25519');
 const pulseHandler = pulse(reader.publicKey);
 
@@ -439,10 +440,10 @@ try {
   {
     const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1';
     const report = {
-      v: 2, site: 'art', view: '0123456789abcdef', n: 0, path: '/dali', host: 'www.google.com', link: 'www.google.com/', tag: null,
+      v: 2, site: 'art', view: '0123456789abcdef', n: 0, path: '/dali?name=me', host: 'www.google.com', link: 'www.google.com/?q=me', tag: null,
       times: 1, away: 0, w: 402, h: 700, dpr: 3, touch: true, lang: 'pt-BR', tz: 'America/Sao_Paulo', robot: false,
       open: 9000.4, used: 9500, depth: 100.4, parts: { wall: 8000.2, dust: 0 }, speed: { ttfb: 30.2, fcp: 99_999, cls: 0.12345 },
-      did: [['painting', 1200, 'Lobster Telephone', 6], ['walk', 5000, null, 2], ['go', 9000, 'www.tate.org.uk/art/'], ['typed', 1, 'a password']], cookies: 'all of them',
+      did: [['painting', 1200, 'Lobster\u202e\ud83dTelephone', 6], ['walk', 5000, null, 2], ['go', 9000, 'www.tate.org.uk/art/'], ['typed', 1, 'a password']], cookies: 'all of them',
     };
     const send = (body, headers) => fetch(`${baseUrl}/api/pulse`, {
       method: 'POST',
@@ -452,16 +453,15 @@ try {
       },
       body: typeof body === 'string' ? body : JSON.stringify(body),
     });
-    const newest = () => JSON.parse([...s3State.visits.values()].at(-1).body);
+    const newest = () => storedReports().at(-1);
 
     const clock = Date.now;
-    const midnight = Date.UTC(2026, 11, 27);
+    const midnight = Date.UTC(2026, 11, 27, 5); // in New York
     try {
       Date.now = () => midnight - 1000;
       assert.equal((await send(report)).status, 204);
-      const [key] = s3State.visits.keys();
-      assert.match(key, /^2026-12-26\/1798329599000-[0-9a-f]{8}\.json$/);
-      const { who, ...kept } = newest();
+      const { key, who, ...kept } = newest();
+      assert.match(key, /^2026-12-27\/1798347599000-[0-9a-f]{8}\.json$/);
       assert.match(who, /^[0-9a-f]{16}$/);
       assert.deepEqual(kept, {
         v: 2, site: 'art', view: '0123456789abcdef', n: 0, path: '/dali', host: 'google.com', link: 'google.com',
@@ -471,18 +471,25 @@ try {
         at: midnight - 1000, country: 'BR', city: 'São Paulo', lat: -23.55, lng: -46.64, device: 'phone', os: 'iOS', browser: 'Safari', mine: false,
       });
 
-      // The name of a visitor holds for one day. For 35 minutes after midnight the old one stands beside the new one.
+      // The name of a visitor holds for one day. Only a visit that runs over midnight carries the old one beside the new one.
       Date.now = () => midnight;
-      await send(report);
+      await send({ ...report, gone: 5000 });
       const next = newest();
       assert.equal(next.was, who);
       assert.notEqual(next.who, who);
-      Date.now = () => midnight + 35 * 60_000;
-      await send(report);
-      assert.equal(newest().who, next.who);
-      assert.equal(newest().was, undefined);
+      for (const [later, more] of [[0, {}], [15_000, { gone: 5000 }], [2_400_000, { gone: 5000, open: 86_400_000 }]]) {
+        Date.now = () => midnight + later;
+        await send({ ...report, ...more });
+        assert.deepEqual([newest().who, newest().was], [next.who, undefined]);
+      }
       await send(report, { 'x-real-ip': '203.0.113.8' });
       assert.notEqual(newest().who, next.who);
+
+      // Another instance of the function gives the same names
+      const { pulse: elsewhere } = await import(`${pulseUrl}?elsewhere`);
+      const headers = { origin: 'https://art.yng.sh', 'content-type': 'text/plain', 'user-agent': PHONE, 'x-real-ip': '203.0.113.7' };
+      await elsewhere(reader.publicKey)({ method: 'POST', url: '/api/pulse', headers, body: JSON.stringify(report) }, makeMemoryResponse());
+      assert.equal(newest().who, next.who);
 
       const before = s3State.visits.size;
       for (const [status, why, body, headers] of [
@@ -502,8 +509,10 @@ try {
       const marked = (await fetch(`${baseUrl}/api/pulse?me=1`)).headers.get('set-cookie');
       assert.match(marked, /^pulse=mine; Domain=yng\.sh; .*Secure; HttpOnly/);
       assert.match((await fetch(`${baseUrl}/api/pulse?me=0`)).headers.get('set-cookie'), /^pulse=; .*Max-Age=0;/);
-      await send(report, { cookie: marked.split(';')[0] });
+      const cookie = marked.split(';')[0];
+      assert.equal((await send(report, { cookie })).headers.get('set-cookie'), null);
       assert.equal(newest().mine, true);
+      assert.equal((await send({ ...report, site: 'yng' }, { cookie, origin: 'https://yng.sh' })).headers.get('set-cookie'), marked, 'a page of yng.sh renews it');
     } finally {
       Date.now = clock;
     }
@@ -524,22 +533,22 @@ try {
     await livePulseHandler({ method: 'GET', url: '/api/pulse?since=0', headers: question(0) }, live);
     assert.equal(live.statusCode, 401, 'yng.sh must know only the key of the real reader');
 
-    // At most 400 at a time and never more than Vercel sends. The next question begins where this answer ends.
+    // At most 400 at a time and never more than Vercel sends. The next question goes on after the last file, also when 500 share one moment.
     for (let i = 0; i < 1100; i++) {
-      const at = midnight + 86_400_000 + i;
-      s3State.visits.set(`2026-12-28/${at}-00000000.json`, { body: JSON.stringify({ at, text: 'x'.repeat(i < 450 ? 10 : 15_000) }) });
+      const at = midnight + 172_800_000 + Math.max(0, i - 499);
+      s3State.visits.set(`2026-12-29/${at}-${i.toString(16).padStart(8, '0')}.json`, { body: JSON.stringify({ i, text: 'x'.repeat(i < 450 ? 10 : 15_000) }) });
     }
     const read = [];
-    for (let since = 0, more = true; more; since = read.at(-1).at + 1) {
+    for (let since = 0; since !== undefined;) {
       const res = await ask(since);
       const text = await res.text();
       assert.ok(text.length < 4_500_000, `an answer of ${text.length} bytes`);
-      const got = JSON.parse(text);
-      assert.ok(got.reports.length <= 400);
-      read.push(...got.reports);
-      more = got.more;
+      const { reports, next } = JSON.parse(text);
+      assert.ok(reports.length > 0 && reports.length <= 400);
+      read.push(...reports);
+      since = next;
     }
-    assert.deepEqual(read.map(({ at }) => at), [...s3State.visits.keys()].sort().map(key => Number(key.slice(11, 24))));
+    assert.deepEqual(read, storedReports().sort((a, b) => (a.key < b.key ? -1 : 1)).map(({ key, ...report }) => report));
     s3State.visits.clear();
   }
 
@@ -895,10 +904,10 @@ try {
       assert.equal(s3State.visits.size, 0, 'The checks above must not count as visits');
       const reported = async (test) => {
         for (const start = Date.now(); Date.now() - start < 8000; await new Promise(r => setTimeout(r, 50))) {
-          const found = [...s3State.visits.values()].map(({ body }) => JSON.parse(body)).find(test);
+          const found = storedReports().find(test);
           if (found) return found;
         }
-        return assert.fail(`No such report: ${test}, only ${JSON.stringify([...s3State.visits.values()])}`);
+        return assert.fail(`No such report: ${test}, only ${JSON.stringify(storedReports())}`);
       };
       await cdp('Page.navigate', { url: 'https://yng.sh/montana_gallery' });
       await pollValue('document.querySelectorAll("#gallery .gallery-item").length', (count) => count === 18);

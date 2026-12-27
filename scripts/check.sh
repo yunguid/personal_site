@@ -188,7 +188,7 @@ for (const match of shaderImports) {
 
 // Four sites load the counter on every page
 const counterBytes = gzipSync(readFileSync(join(rootDir, 'public/pulse.js')), { level: 9 }).length;
-assert.ok(counterBytes <= 2560, `public/pulse.js: ${counterBytes} bytes gzipped, at most 2560`);
+assert.ok(counterBytes <= 2688, `public/pulse.js: ${counterBytes} bytes gzipped, at most 2688`);
 
 // Verify public/images.json entries exist in public/
 const imagesManifest = JSON.parse(readFileSync(join(rootDir, 'public/images.json'), 'utf8'));
