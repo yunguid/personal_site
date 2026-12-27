@@ -119,6 +119,8 @@ export function createPlayer() {
     session?.setPositionState?.({ duration: player.seconds, position: audio.currentTime });
     tell();
   });
+  // This element is not in the page, so pulse.js cannot hear it. The state tells it that somebody listens.
+  for (const event of ['playing', 'pause']) audio.addEventListener(event, () => { if (session) session.playbackState = audio.paused ? 'paused' : 'playing'; });
   const follow = (left) => {
     player.step(1);
     spares = left;

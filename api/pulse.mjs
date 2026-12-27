@@ -129,8 +129,11 @@ async function keyOf(day) {
   return keys.get(day);
 }
 
+const isMine = (headers) => /(^|; )pulse=mine(;|$)/.test(headers.cookie);
+
+/** The mark is part of the name: a guest with the same browser at the same address is somebody else than Luke. */
 async function nameOf({ headers, socket }, day) {
-  return createHmac('sha256', await keyOf(day)).update(`${headers['x-real-ip'] ?? socket.remoteAddress}\n${headers['user-agent']}`).digest('hex').slice(0, 16);
+  return createHmac('sha256', await keyOf(day)).update(`${headers['x-real-ip'] ?? socket.remoteAddress}\n${headers['user-agent']}${isMine(headers) ? '\nmine' : ''}`).digest('hex').slice(0, 16);
 }
 
 const cookie = (value, seconds) => `pulse=${value}; Domain=yng.sh; Path=/api/pulse; Max-Age=${seconds}; Secure; HttpOnly; SameSite=Lax`;
@@ -161,7 +164,7 @@ async function store(request, response) {
   const gone = number(body.gone, DAY);
   const before = gone === undefined ? today : newYork.format(at - Math.min(report.open + gone, 35 * MINUTE));
   const agent = headers['user-agent'] ?? '';
-  const mine = /(^|; )pulse=mine(;|$)/.test(headers.cookie);
+  const mine = isMine(headers);
   const robot = (!agent && 'names no browser') || (ROBOT.test(agent) && 'names itself a robot') || (body.robot === true && 'driven by a program') || undefined;
   const kept = {
     ...report, at, ...placeOf(headers), ...kindOf(agent, report.touch), robot, mine,
@@ -206,7 +209,7 @@ export const pulse = (reader) => async (request, response) => {
     const mine = query.get('me') === '1';
     response.setHeader('Set-Cookie', mine ? MINE : cookie('', 0));
     const back = query.get('back');
-    if (/^http:\/\/[a-z0-9-]+:\d+\/$/.test(back)) { // a name without a dot: nobody can have it on the internet, only in the own network
+    if (/^http:\/\/[a-z][a-z0-9-]*:\d+\/$/.test(back)) { // a name without a dot is in the own network. It begins with a letter, because a plain number is an address too
       response.setHeader('Location', back);
       return answer(response, 303);
     }
