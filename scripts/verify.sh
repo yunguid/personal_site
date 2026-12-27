@@ -509,6 +509,9 @@ try {
       const marked = (await fetch(`${baseUrl}/api/pulse?me=1`)).headers.get('set-cookie');
       assert.match(marked, /^pulse=mine; Domain=yng\.sh; .*Secure; HttpOnly/);
       assert.match((await fetch(`${baseUrl}/api/pulse?me=0`)).headers.get('set-cookie'), /^pulse=; .*Max-Age=0;/);
+      const backTo = async (back) => { const r = await fetch(`${baseUrl}/api/pulse?me=1&back=${encodeURIComponent(back)}`, { redirect: 'manual' }); return [r.status, r.headers.get('location')]; };
+      assert.deepEqual(await backTo('http://hetzner-1:4070/'), [303, 'http://hetzner-1:4070/']);
+      for (const elsewhere of ['http://evil.example:80/', 'http://evil:80/@evil.example', 'http://evil:80@evil.example/', '//evil.example/', 'https://evil:443/', 'http://evil:80/\nX: 1']) assert.deepEqual(await backTo(elsewhere), [200, null]);
       const cookie = marked.split(';')[0];
       assert.equal((await send(report, { cookie })).headers.get('set-cookie'), null);
       assert.equal(newest().mine, true);

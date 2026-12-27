@@ -1,7 +1,7 @@
 // Visits to yng.sh and its sister sites, as public/pulse.js reports them.
 //   POST               stores the report of a page
 //   GET ?since=<ms>    gives the reports from then on to the one reader who can sign the question, 400 at a time
-//   GET ?me=1, ?me=0   marks this browser as Luke's own, or takes the mark away
+//   GET ?me=1, ?me=0   marks this browser as Luke's own, or takes the mark away. With &back= it goes back to the page of the statistics.
 // Kept: what `checked` lets through, the city that Vercel sees, the kind of browser, and a name for the visitor
 // that is another one tomorrow. Not kept: the address and the browser string.
 import { createHmac, randomBytes, verify } from 'node:crypto';
@@ -205,6 +205,11 @@ export const pulse = (reader) => async (request, response) => {
     if (!query.has('me')) return await read(request, response, query.get('since'), reader);
     const mine = query.get('me') === '1';
     response.setHeader('Set-Cookie', mine ? MINE : cookie('', 0));
+    const back = query.get('back');
+    if (/^http:\/\/[a-z0-9-]+:\d+\/$/.test(back)) { // a name without a dot: nobody can have it on the internet, only in the own network
+      response.setHeader('Location', back);
+      return answer(response, 303);
+    }
     return answer(response, 200, mine ? 'This browser is yours. Its visits are counted apart.' : 'This browser is like any other again.');
   } catch (error) {
     console.error('[pulse]', error.name, error.message);
